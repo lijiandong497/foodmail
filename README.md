@@ -6,7 +6,7 @@
 
 - Spring Boot 2.5 + MyBatis
 - MySQL（微信云托管数据库）
-- 图片上传至 `/app/uploads`
+- 图片存储在 MySQL `files` 表（`MEDIUMBLOB`），容器重启不丢失
 
 ## API 列表
 
@@ -18,6 +18,7 @@
 - `GET/POST/PUT/DELETE /api/foods`
 - `GET/POST/PUT/DELETE /api/cart`
 - `GET/POST /api/orders`
+- `GET /api/files/{id}`（读取菜品图片）
 
 ## 部署到微信云托管
 

@@ -55,6 +55,14 @@ CREATE TABLE IF NOT EXISTS `wx_users` (
   PRIMARY KEY (`openid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+CREATE TABLE IF NOT EXISTS `files` (
+  `id` VARCHAR(64) NOT NULL,
+  `content_type` VARCHAR(100) NOT NULL,
+  `data` MEDIUMBLOB NOT NULL,
+  `created_at` BIGINT NOT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 INSERT INTO `food_groups` (`id`, `name`, `created_at`)
 SELECT 'g-hot', '热菜', UNIX_TIMESTAMP() * 1000 FROM DUAL
 WHERE NOT EXISTS (SELECT 1 FROM `food_groups` WHERE `id` = 'g-hot');

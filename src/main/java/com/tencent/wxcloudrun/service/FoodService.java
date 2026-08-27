@@ -6,33 +6,27 @@ import com.tencent.wxcloudrun.dao.FoodGroupMapper;
 import com.tencent.wxcloudrun.dao.FoodMapper;
 import com.tencent.wxcloudrun.model.Food;
 import com.tencent.wxcloudrun.util.IdUtil;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
 import java.math.BigDecimal;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.util.Base64;
 import java.util.List;
-import java.util.UUID;
 
 @Service
 public class FoodService {
   private final FoodMapper foodMapper;
   private final FoodGroupMapper foodGroupMapper;
   private final CartMapper cartMapper;
-  private final Path uploadDir;
+  private final FileService fileService;
 
   public FoodService(FoodMapper foodMapper, FoodGroupMapper foodGroupMapper, CartMapper cartMapper,
-      @Value("${upload.dir}") String uploadDir) throws IOException {
+      FileService fileService) {
     this.foodMapper = foodMapper;
     this.foodGroupMapper = foodGroupMapper;
     this.cartMapper = cartMapper;
-    this.uploadDir = Paths.get(uploadDir);
-    Files.createDirectories(this.uploadDir);
+    this.fileService = fileService;
   }
 
   public List<Food> list(String groupId) {
@@ -107,7 +101,7 @@ public class FoodService {
       food.setDescription(description.trim());
     }
     if (image != null && !image.isEmpty()) {
-      food.setImage(saveImage(image));
+      replaceImage(food, saveImage(image));
     }
     foodMapper.update(food);
     return food;
@@ -143,16 +137,23 @@ public class FoodService {
       food.setDescription(description.trim());
     }
     if (imageBytes != null && imageBytes.length > 0) {
-      food.setImage(saveImageBytes(imageBytes, imageExt));
+      replaceImage(food, saveImageBytes(imageBytes, imageExt));
     }
     foodMapper.update(food);
     return food;
   }
 
   public void delete(String id) {
-    get(id);
+    Food food = get(id);
     foodMapper.deleteById(id);
     cartMapper.deleteByFoodId(id);
+    fileService.deleteIfExists(food.getImage());
+  }
+
+  private void replaceImage(Food food, String newImageId) {
+    String oldImageId = food.getImage();
+    food.setImage(newImageId);
+    fileService.deleteIfExists(oldImageId);
   }
 
   private void validateFoodInput(String name, String groupId, BigDecimal price, MultipartFile image, boolean requireImage) {
@@ -217,11 +218,8 @@ public class FoodService {
     return saveImageBytes(image.getBytes(), ext);
   }
 
-  private String saveImageBytes(byte[] imageBytes, String imageExt) throws IOException {
-    String ext = normalizeImageExt(imageExt);
-    String filename = System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6) + ext;
-    Files.write(uploadDir.resolve(filename), imageBytes);
-    return filename;
+  private String saveImageBytes(byte[] imageBytes, String imageExt) {
+    return fileService.save(imageBytes, FileService.contentTypeFromExt(normalizeImageExt(imageExt)));
   }
 
   private String normalizeImageExt(String imageExt) {

@@ -22,10 +22,6 @@ WORKDIR /app
 
 COPY --from=build /app/target/springboot-wxcloudrun-1.0.jar /app/app.jar
 
-RUN mkdir -p /app/uploads
-
-ENV UPLOAD_DIR=/app/uploads
-
 EXPOSE 80
 
 CMD ["java", "-jar", "/app/app.jar"]

@@ -8,14 +8,18 @@ import javax.servlet.http.HttpServletRequest;
 public final class UrlUtil {
   private UrlUtil() {}
 
-  public static String publicUrl(HttpServletRequest request, String filename) {
-    if (filename == null || filename.isEmpty()) {
+  public static String publicUrl(HttpServletRequest request, String imageRef) {
+    if (imageRef == null || imageRef.isEmpty()) {
       return "";
     }
-    if (filename.startsWith("http://") || filename.startsWith("https://") || filename.startsWith("data:")) {
-      return filename;
+    if (imageRef.startsWith("http://") || imageRef.startsWith("https://") || imageRef.startsWith("data:")) {
+      return imageRef;
     }
-    return request.getScheme() + "://" + request.getServerName() + "/uploads/" + filename;
+    String host = request.getScheme() + "://" + request.getServerName();
+    if (imageRef.startsWith("img-")) {
+      return host + "/api/files/" + imageRef;
+    }
+    return host + "/uploads/" + imageRef;
   }
 
   public static void attachImageUrl(HttpServletRequest request, Food food) {

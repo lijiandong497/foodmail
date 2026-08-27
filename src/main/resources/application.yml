@@ -20,6 +20,3 @@ mybatis:
 wx:
   appid: ${WX_APPID:wx8a9c9b2f3d705f62}
   secret: ${WX_APP_SECRET:}
-
-upload:
-  dir: ${UPLOAD_DIR:/app/uploads}
