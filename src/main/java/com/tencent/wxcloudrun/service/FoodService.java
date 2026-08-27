@@ -64,7 +64,11 @@ public class FoodService {
 
   public Food createFromBase64(String name, String groupId, BigDecimal price, String description,
       String imageBase64, String imageExt) throws IOException {
-    byte[] imageBytes = decodeImageBase64(imageBase64);
+    return createFromBytes(name, groupId, price, description, decodeImageBase64(imageBase64), imageExt);
+  }
+
+  public Food createFromBytes(String name, String groupId, BigDecimal price, String description, byte[] imageBytes,
+      String imageExt) throws IOException {
     validateFoodInputBytes(name, groupId, price, imageBytes, true);
     Food food = new Food();
     food.setId(IdUtil.uid("f"));
@@ -111,6 +115,11 @@ public class FoodService {
 
   public Food updateFromBase64(String id, String name, String groupId, BigDecimal price, String description,
       String imageBase64, String imageExt) throws IOException {
+    return updateFromBytes(id, name, groupId, price, description, decodeImageBase64(imageBase64), imageExt);
+  }
+
+  public Food updateFromBytes(String id, String name, String groupId, BigDecimal price, String description,
+      byte[] imageBytes, String imageExt) throws IOException {
     Food food = get(id);
     if (name != null) {
       if (name.trim().isEmpty()) {
@@ -133,8 +142,8 @@ public class FoodService {
     if (description != null) {
       food.setDescription(description.trim());
     }
-    if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
-      food.setImage(saveImageBytes(decodeImageBase64(imageBase64), imageExt));
+    if (imageBytes != null && imageBytes.length > 0) {
+      food.setImage(saveImageBytes(imageBytes, imageExt));
     }
     foodMapper.update(food);
     return food;

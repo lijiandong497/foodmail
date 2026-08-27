@@ -10,6 +10,8 @@ import org.springframework.web.multipart.MultipartFile;
 
 import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -63,6 +65,46 @@ public class FoodController {
     return ApiResponse.ok(food);
   }
 
+  @PostMapping(value = "/upload-binary", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+  public ApiResponse createBinary(@RequestHeader("X-Food-Name") String name,
+      @RequestHeader("X-Food-Group-Id") String groupId,
+      @RequestHeader("X-Food-Price") String price,
+      @RequestHeader(value = "X-Food-Description", required = false, defaultValue = "") String description,
+      @RequestHeader(value = "X-Image-Ext", required = false, defaultValue = ".jpg") String imageExt,
+      @RequestBody byte[] imageBytes,
+      HttpServletRequest request) throws Exception {
+    Food food = foodService.createFromBytes(
+        decodeHeader(name),
+        groupId,
+        new BigDecimal(price),
+        decodeHeader(description),
+        imageBytes,
+        imageExt);
+    UrlUtil.attachImageUrl(request, food);
+    return ApiResponse.ok(food);
+  }
+
+  @PutMapping(value = "/{id}/upload-binary", consumes = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+  public ApiResponse updateBinary(@PathVariable String id,
+      @RequestHeader(value = "X-Food-Name", required = false) String name,
+      @RequestHeader(value = "X-Food-Group-Id", required = false) String groupId,
+      @RequestHeader(value = "X-Food-Price", required = false) String price,
+      @RequestHeader(value = "X-Food-Description", required = false) String description,
+      @RequestHeader(value = "X-Image-Ext", required = false, defaultValue = ".jpg") String imageExt,
+      @RequestBody byte[] imageBytes,
+      HttpServletRequest request) throws Exception {
+    Food food = foodService.updateFromBytes(
+        id,
+        name == null ? null : decodeHeader(name),
+        groupId,
+        price == null ? null : new BigDecimal(price),
+        description == null ? null : decodeHeader(description),
+        imageBytes,
+        imageExt);
+    UrlUtil.attachImageUrl(request, food);
+    return ApiResponse.ok(food);
+  }
+
   @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ApiResponse updateJson(@PathVariable String id, @RequestBody Map<String, Object> body,
       HttpServletRequest request) throws Exception {
@@ -99,5 +141,16 @@ public class FoodController {
   public ApiResponse delete(@PathVariable String id) {
     foodService.delete(id);
     return ApiResponse.ok(true);
+  }
+
+  private String decodeHeader(String value) {
+    if (value == null) {
+      return null;
+    }
+    try {
+      return URLDecoder.decode(value, StandardCharsets.UTF_8.name());
+    } catch (Exception ex) {
+      return value;
+    }
   }
 }
