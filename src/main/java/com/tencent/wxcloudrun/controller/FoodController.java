@@ -38,7 +38,7 @@ public class FoodController {
     return ApiResponse.ok(food);
   }
 
-  @PostMapping
+  @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
   public ApiResponse create(@RequestParam String name,
       @RequestParam String groupId,
       @RequestParam BigDecimal price,
@@ -50,6 +50,19 @@ public class FoodController {
     return ApiResponse.ok(food);
   }
 
+  @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+  public ApiResponse createJson(@RequestBody Map<String, Object> body, HttpServletRequest request) throws Exception {
+    String name = String.valueOf(body.get("name"));
+    String groupId = String.valueOf(body.get("groupId"));
+    BigDecimal price = new BigDecimal(String.valueOf(body.get("price")));
+    String description = body.get("description") == null ? "" : String.valueOf(body.get("description"));
+    String imageBase64 = body.get("imageBase64") == null ? "" : String.valueOf(body.get("imageBase64"));
+    String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
+    Food food = foodService.createFromBase64(name, groupId, price, description, imageBase64, imageExt);
+    UrlUtil.attachImageUrl(request, food);
+    return ApiResponse.ok(food);
+  }
+
   @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ApiResponse updateJson(@PathVariable String id, @RequestBody Map<String, Object> body,
       HttpServletRequest request) throws Exception {
@@ -57,7 +70,14 @@ public class FoodController {
     String groupId = body.get("groupId") == null ? null : String.valueOf(body.get("groupId"));
     BigDecimal price = body.get("price") == null ? null : new BigDecimal(String.valueOf(body.get("price")));
     String description = body.get("description") == null ? null : String.valueOf(body.get("description"));
-    Food food = foodService.update(id, name, groupId, price, description, null);
+    String imageBase64 = body.get("imageBase64") == null ? null : String.valueOf(body.get("imageBase64"));
+    String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
+    Food food;
+    if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
+      food = foodService.updateFromBase64(id, name, groupId, price, description, imageBase64, imageExt);
+    } else {
+      food = foodService.update(id, name, groupId, price, description, null);
+    }
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }

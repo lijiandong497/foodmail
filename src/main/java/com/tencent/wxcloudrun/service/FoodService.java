@@ -15,6 +15,7 @@ import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
@@ -61,6 +62,22 @@ public class FoodService {
     return food;
   }
 
+  public Food createFromBase64(String name, String groupId, BigDecimal price, String description,
+      String imageBase64, String imageExt) throws IOException {
+    byte[] imageBytes = decodeImageBase64(imageBase64);
+    validateFoodInputBytes(name, groupId, price, imageBytes, true);
+    Food food = new Food();
+    food.setId(IdUtil.uid("f"));
+    food.setName(name.trim());
+    food.setGroupId(groupId.trim());
+    food.setPrice(price);
+    food.setDescription(description == null ? "" : description.trim());
+    food.setImage(saveImageBytes(imageBytes, imageExt));
+    food.setCreatedAt(System.currentTimeMillis());
+    foodMapper.insert(food);
+    return food;
+  }
+
   public Food update(String id, String name, String groupId, BigDecimal price, String description,
       MultipartFile image) throws IOException {
     Food food = get(id);
@@ -92,6 +109,37 @@ public class FoodService {
     return food;
   }
 
+  public Food updateFromBase64(String id, String name, String groupId, BigDecimal price, String description,
+      String imageBase64, String imageExt) throws IOException {
+    Food food = get(id);
+    if (name != null) {
+      if (name.trim().isEmpty()) {
+        throw new BusinessException(400, "请填写食物名称");
+      }
+      food.setName(name.trim());
+    }
+    if (groupId != null) {
+      if (foodGroupMapper.findById(groupId.trim()) == null) {
+        throw new BusinessException(400, "分组不存在");
+      }
+      food.setGroupId(groupId.trim());
+    }
+    if (price != null) {
+      if (price.compareTo(BigDecimal.ZERO) < 0) {
+        throw new BusinessException(400, "请输入有效价格");
+      }
+      food.setPrice(price);
+    }
+    if (description != null) {
+      food.setDescription(description.trim());
+    }
+    if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
+      food.setImage(saveImageBytes(decodeImageBase64(imageBase64), imageExt));
+    }
+    foodMapper.update(food);
+    return food;
+  }
+
   public void delete(String id) {
     get(id);
     foodMapper.deleteById(id);
@@ -116,14 +164,68 @@ public class FoodService {
     }
   }
 
+  private void validateFoodInputBytes(String name, String groupId, BigDecimal price, byte[] imageBytes,
+      boolean requireImage) {
+    if (name == null || name.trim().isEmpty()) {
+      throw new BusinessException(400, "请填写食物名称");
+    }
+    if (groupId == null || groupId.trim().isEmpty()) {
+      throw new BusinessException(400, "请选择分组");
+    }
+    if (foodGroupMapper.findById(groupId.trim()) == null) {
+      throw new BusinessException(400, "分组不存在");
+    }
+    if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
+      throw new BusinessException(400, "请输入有效价格");
+    }
+    if (requireImage && (imageBytes == null || imageBytes.length == 0)) {
+      throw new BusinessException(400, "请上传食物照片");
+    }
+  }
+
+  private byte[] decodeImageBase64(String imageBase64) {
+    if (imageBase64 == null || imageBase64.trim().isEmpty()) {
+      throw new BusinessException(400, "请上传食物照片");
+    }
+    String value = imageBase64.trim();
+    int commaIndex = value.indexOf(',');
+    if (value.startsWith("data:") && commaIndex > 0) {
+      value = value.substring(commaIndex + 1);
+    }
+    try {
+      return Base64.getDecoder().decode(value);
+    } catch (IllegalArgumentException ex) {
+      throw new BusinessException(400, "图片数据无效");
+    }
+  }
+
   private String saveImage(MultipartFile image) throws IOException {
     String original = image.getOriginalFilename();
     String ext = ".jpg";
     if (original != null && original.contains(".")) {
       ext = original.substring(original.lastIndexOf('.'));
     }
+    return saveImageBytes(image.getBytes(), ext);
+  }
+
+  private String saveImageBytes(byte[] imageBytes, String imageExt) throws IOException {
+    String ext = normalizeImageExt(imageExt);
     String filename = System.currentTimeMillis() + "-" + UUID.randomUUID().toString().substring(0, 6) + ext;
-    Files.write(uploadDir.resolve(filename), image.getBytes());
+    Files.write(uploadDir.resolve(filename), imageBytes);
     return filename;
+  }
+
+  private String normalizeImageExt(String imageExt) {
+    if (imageExt == null || imageExt.trim().isEmpty()) {
+      return ".jpg";
+    }
+    String ext = imageExt.trim().toLowerCase();
+    if (!ext.startsWith(".")) {
+      ext = "." + ext;
+    }
+    if (!ext.matches("\\.(jpg|jpeg|png|gif|webp)")) {
+      return ".jpg";
+    }
+    return ext;
   }
 }
