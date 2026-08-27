@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tencent.wxcloudrun.dao.WxUserMapper">
+  <insert id="upsert">
+    INSERT INTO wx_users (openid, session_key, updated_at)
+    VALUES (#{openid}, #{sessionKey}, #{updatedAt})
+    ON DUPLICATE KEY UPDATE session_key = #{sessionKey}, updated_at = #{updatedAt}
+  </insert>
+</mapper>

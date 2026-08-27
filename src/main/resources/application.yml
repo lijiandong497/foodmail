@@ -1,0 +1,25 @@
+server:
+  port: 80
+
+spring:
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_ADDRESS:127.0.0.1:3306}/${MYSQL_DATABASE:food_mall}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai
+    username: ${MYSQL_USERNAME:root}
+    password: ${MYSQL_PASSWORD:r2ssgQjn}
+  servlet:
+    multipart:
+      max-file-size: 8MB
+      max-request-size: 10MB
+
+mybatis:
+  mapper-locations: classpath*:mapper/*Mapper.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+wx:
+  appid: ${WX_APPID:wx8a9c9b2f3d705f62}
+  secret: ${WX_APP_SECRET:}
+
+upload:
+  dir: ${UPLOAD_DIR:/app/uploads}
