@@ -1,0 +1,12 @@
+.git
+.gitignore
+target/
+.idea/
+*.iml
+uploads/
+.env
+githyb.key
+githyb.key.pub
+push.sh
+README.md
+LICENSE
