@@ -66,7 +66,7 @@
 |------|-----|
 | `MYSQL_USERNAME` | `root` |
 | `MYSQL_PASSWORD` | `r2ssgQjn` |
-| `MYSQL_DATABASE` | `food_mall` |
+| `MYSQL_DATABASE` | `springboot_demo` |
 | `WX_APPID` | `wx8a9c9b2f3d705f62` |
 | `WX_APP_SECRET` | 你的 AppSecret |
 
@@ -76,7 +76,7 @@
 
 **新库：** 执行 `src/main/resources/db.sql`，或使用 `container.config.json` 中的 `executeSQLs`。
 
-**已有库（升级厨房功能）：** 在云 MySQL 控制台执行 `migration-kitchen.sql`。
+**已有库（升级厨房功能）：** 在云 MySQL 控制台对 `springboot_demo` 执行 `migration-kitchen.sql`。
 
 > 旧数据的 `kitchen_id` 为空字符串，不会出现在任何厨房中；建议创建新厨房后重新录入菜单。
 
@@ -106,7 +106,7 @@ const PROD_BASE_URL = 'https://xxx'
 export MYSQL_ADDRESS=127.0.0.1:3306
 export MYSQL_USERNAME=root
 export MYSQL_PASSWORD=r2ssgQjn
-export MYSQL_DATABASE=food_mall
+export MYSQL_DATABASE=springboot_demo
 ./mvnw spring-boot:run
 ```
 

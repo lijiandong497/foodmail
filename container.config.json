@@ -13,14 +13,14 @@
   "envParams": {
     "MYSQL_USERNAME": "root",
     "MYSQL_PASSWORD": "r2ssgQjn",
-    "MYSQL_DATABASE": "food_mall",
+    "MYSQL_DATABASE": "springboot_demo",
     "WX_APPID": "wx8a9c9b2f3d705f62"
   },
   "customLogs": "stdout",
-  "dataBaseName": "food_mall",
+  "dataBaseName": "springboot_demo",
   "executeSQLs": [
-    "CREATE DATABASE IF NOT EXISTS food_mall;",
-    "USE food_mall;",
+    "CREATE DATABASE IF NOT EXISTS springboot_demo;",
+    "USE springboot_demo;",
     "CREATE TABLE IF NOT EXISTS `kitchens` (`id` VARCHAR(64) NOT NULL, `name` VARCHAR(100) NOT NULL, `invite_code` VARCHAR(8) NOT NULL, `owner_openid` VARCHAR(128) NOT NULL, `created_at` BIGINT NOT NULL, PRIMARY KEY (`id`), UNIQUE KEY `uk_kitchens_invite_code` (`invite_code`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
     "CREATE TABLE IF NOT EXISTS `kitchen_members` (`id` BIGINT NOT NULL AUTO_INCREMENT, `kitchen_id` VARCHAR(64) NOT NULL, `openid` VARCHAR(128) NOT NULL, `nickname` VARCHAR(100) DEFAULT '', `role` VARCHAR(20) NOT NULL DEFAULT 'member', `balance` DECIMAL(10,2) NOT NULL DEFAULT 0, `joined_at` BIGINT NOT NULL, PRIMARY KEY (`id`), UNIQUE KEY `uk_kitchen_openid` (`kitchen_id`, `openid`), KEY `idx_kitchen_members_kitchen_id` (`kitchen_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",
     "CREATE TABLE IF NOT EXISTS `food_groups` (`id` VARCHAR(64) NOT NULL, `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '', `name` VARCHAR(100) NOT NULL, `created_at` BIGINT NOT NULL, PRIMARY KEY (`id`), KEY `idx_food_groups_kitchen_id` (`kitchen_id`)) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;",

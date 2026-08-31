@@ -1,5 +1,5 @@
--- 已有数据库升级脚本（在云 MySQL 控制台逐段执行，已存在的语句报错可跳过）
-USE food_mall;
+-- 在微信云托管 MySQL 控制台执行（当前环境库名是 springboot_demo）
+USE springboot_demo;
 
 CREATE TABLE IF NOT EXISTS `kitchens` (
   `id` VARCHAR(64) NOT NULL,
@@ -24,56 +24,16 @@ CREATE TABLE IF NOT EXISTS `kitchen_members` (
   KEY `idx_kitchen_members_kitchen_id` (`kitchen_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
--- food_groups 增加 kitchen_id
-SET @exist := (SELECT COUNT(*) FROM information_schema.columns
-  WHERE table_schema = DATABASE() AND table_name = 'food_groups' AND column_name = 'kitchen_id');
-SET @sql := IF(@exist = 0,
-  'ALTER TABLE `food_groups` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '''' AFTER `id`',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- 以下列若已存在会报错，可忽略对应语句继续执行
+ALTER TABLE `food_groups` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '' AFTER `id`;
+ALTER TABLE `cart_items` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '' AFTER `id`;
+ALTER TABLE `orders` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '' AFTER `id`;
 
--- cart_items 增加 kitchen_id
-SET @exist := (SELECT COUNT(*) FROM information_schema.columns
-  WHERE table_schema = DATABASE() AND table_name = 'cart_items' AND column_name = 'kitchen_id');
-SET @sql := IF(@exist = 0,
-  'ALTER TABLE `cart_items` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '''' AFTER `id`',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+ALTER TABLE `food_groups` ADD KEY `idx_food_groups_kitchen_id` (`kitchen_id`);
 
--- orders 增加 kitchen_id
-SET @exist := (SELECT COUNT(*) FROM information_schema.columns
-  WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'kitchen_id');
-SET @sql := IF(@exist = 0,
-  'ALTER TABLE `orders` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '''' AFTER `id`',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+-- 购物车唯一键升级（旧索引不存在可忽略报错）
+ALTER TABLE `cart_items` DROP INDEX `uk_client_food`;
+ALTER TABLE `cart_items` ADD UNIQUE KEY `uk_kitchen_client_food` (`kitchen_id`, `client_id`, `food_id`);
 
--- cart_items 唯一键升级
-SET @exist := (SELECT COUNT(*) FROM information_schema.statistics
-  WHERE table_schema = DATABASE() AND table_name = 'cart_items' AND index_name = 'uk_client_food');
-SET @sql := IF(@exist > 0,
-  'ALTER TABLE `cart_items` DROP INDEX `uk_client_food`',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @exist := (SELECT COUNT(*) FROM information_schema.statistics
-  WHERE table_schema = DATABASE() AND table_name = 'cart_items' AND index_name = 'uk_kitchen_client_food');
-SET @sql := IF(@exist = 0,
-  'ALTER TABLE `cart_items` ADD UNIQUE KEY `uk_kitchen_client_food` (`kitchen_id`, `client_id`, `food_id`)',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
--- orders 索引升级
-SET @exist := (SELECT COUNT(*) FROM information_schema.statistics
-  WHERE table_schema = DATABASE() AND table_name = 'orders' AND index_name = 'idx_orders_client_id');
-SET @sql := IF(@exist > 0,
-  'ALTER TABLE `orders` DROP INDEX `idx_orders_client_id`',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
-
-SET @exist := (SELECT COUNT(*) FROM information_schema.statistics
-  WHERE table_schema = DATABASE() AND table_name = 'orders' AND index_name = 'idx_orders_kitchen_client');
-SET @sql := IF(@exist = 0,
-  'ALTER TABLE `orders` ADD KEY `idx_orders_kitchen_client` (`kitchen_id`, `client_id`)',
-  'SELECT 1');
-PREPARE stmt FROM @sql; EXECUTE stmt; DEALLOCATE PREPARE stmt;
+ALTER TABLE `orders` DROP INDEX `idx_orders_client_id`;
+ALTER TABLE `orders` ADD KEY `idx_orders_kitchen_client` (`kitchen_id`, `client_id`);
