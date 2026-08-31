@@ -1,4 +1,4 @@
-# 膳选集市 · Spring Boot 云托管后端
+# 厨神味道 · Spring Boot 云托管后端
 
 基于 [WeixinCloud/wxcloudrun-springboot](https://github.com/WeixinCloud/wxcloudrun-springboot) 模板改造，提供小程序所需的全部 API。
 
@@ -8,23 +8,55 @@
 - MySQL（微信云托管数据库）
 - 图片存储在 MySQL `files` 表（`MEDIUMBLOB`），容器重启不丢失
 
+## 请求头
+
+| Header | 说明 |
+|--------|------|
+| `X-Client-Id` | 用户身份（微信登录后等于 openid） |
+| `X-Kitchen-Id` | 当前厨房 ID（菜单/购物车/订单接口必填） |
+
 ## API 列表
 
-与 Node 版保持一致：
+### 基础
 
 - `GET /api/health`
-- `POST /api/wx/login`
+- `POST /api/wx/login` — 微信登录，返回 `{ clientId, openid }`
+
+### 厨房（`/api/kitchens`）
+
+- `GET /api/kitchens/mine` — 我加入的厨房列表
+- `GET /api/kitchens/{id}` — 厨房详情
+- `POST /api/kitchens` — 创建厨房 `{ name }`
+- `POST /api/kitchens/join` — 邀请码加入 `{ inviteCode }`
+- `PUT /api/kitchens/{id}` — 修改厨房名称 `{ name }`（厨房主）
+- `DELETE /api/kitchens/{id}` — 注销厨房（厨房主）
+- `POST /api/kitchens/{id}/leave` — 退出厨房（成员）
+- `GET /api/kitchens/{id}/members` — 成员列表
+- `PUT /api/kitchens/{id}/members/{openid}/balance` — 调整成员余额 `{ balance }`（厨房主）
+- `GET /api/kitchens/{id}/my-balance` — 我的余额
+
+创建厨房时自动初始化分组：热菜、凉菜、饮品。
+
+### 菜单（需 `X-Kitchen-Id`，写操作需厨房主）
+
 - `GET/POST/PUT/DELETE /api/groups`
 - `GET/POST/PUT/DELETE /api/foods`
+- `POST /api/foods/upload-binary`、`PUT /api/foods/{id}/upload-binary` — 二进制上传图片
+
+### 购物车 & 订单（需 `X-Kitchen-Id` + 厨房成员）
+
 - `GET/POST/PUT/DELETE /api/cart`
-- `GET/POST /api/orders`
-- `GET /api/files/{id}`（读取菜品图片）
+- `GET/POST /api/orders` — 下单时从成员余额扣款
+
+### 文件
+
+- `GET /api/files/{id}` — 读取菜品图片
 
 ## 部署到微信云托管
 
 ### 1. 推送代码
 
-将 `springboot-server/` 目录推送到你的 Git 仓库（或直接在云托管控制台关联 GitHub 仓库）。
+将 `springboot-server/` 目录推送到 Git 仓库（云托管关联 GitHub 后自动构建）。
 
 ### 2. 云托管控制台配置
 
@@ -40,14 +72,18 @@
 
 > `MYSQL_ADDRESS` 由云托管自动注入，无需手动填写。
 
-### 3. 初始化数据库
+### 3. 初始化 / 升级数据库
 
-在云托管 MySQL 控制台执行 `src/main/resources/db.sql`，或使用 `container.config.json` 中的 `executeSQLs`（首次模板部署会自动执行）。
+**新库：** 执行 `src/main/resources/db.sql`，或使用 `container.config.json` 中的 `executeSQLs`。
+
+**已有库（升级厨房功能）：** 在云 MySQL 控制台执行 `migration-kitchen.sql`。
+
+> 旧数据的 `kitchen_id` 为空字符串，不会出现在任何厨房中；建议创建新厨房后重新录入菜单。
 
 ### 4. 发布服务
 
 - 端口：`80`
-- 构建方式：Dockerfile（已包含）
+- 构建方式：Dockerfile
 - 发布后在控制台查看**服务名称**和**环境 ID**
 
 ### 5. 配置小程序
@@ -55,23 +91,18 @@
 修改 `miniprogram/utils/config.js`：
 
 ```js
-const CLOUD_ENV = 'prod-xxxx'           // 云托管环境 ID
-const CLOUD_SERVICE = '你的服务名'       // 云托管服务名称
-const PROD_BASE_URL = 'https://xxx'     // 公网访问地址（上传图片需要）
+const CLOUD_ENV = 'prod-xxxx'
+const CLOUD_SERVICE = '你的服务名'
+const PROD_BASE_URL = 'https://xxx'
 ```
 
-在 `miniprogram/app.js` 中已支持 `wx.cloud` 初始化（见下方）。
-
-体验版/正式版会优先使用 `wx.cloud.callContainer` 调用接口（免域名白名单）。
-
-图片上传使用 `PROD_BASE_URL`，需在公众平台配置 **uploadFile 合法域名**。
+体验版/正式版优先使用 `wx.cloud.callContainer` 调用接口（免域名白名单）。
 
 ## 本地开发（可选）
 
 需要 JDK 8+ 和 MySQL：
 
 ```bash
-# 创建数据库并执行 db.sql
 export MYSQL_ADDRESS=127.0.0.1:3306
 export MYSQL_USERNAME=root
 export MYSQL_PASSWORD=r2ssgQjn
@@ -85,13 +116,14 @@ export MYSQL_DATABASE=food_mall
 springboot-server/
 ├── Dockerfile
 ├── container.config.json   # 云托管模板配置
+├── migration-kitchen.sql   # 已有库升级脚本
 ├── pom.xml
 └── src/main/
-    ├── java/.../controller/   # API 控制器
-    ├── java/.../service/      # 业务逻辑
-    ├── java/.../dao/          # MyBatis Mapper
+    ├── java/.../controller/
+    ├── java/.../service/
+    ├── java/.../dao/
     └── resources/
         ├── application.yml
-        ├── db.sql               # 建表脚本
-        └── mapper/              # SQL 映射
+        ├── db.sql
+        └── mapper/
 ```

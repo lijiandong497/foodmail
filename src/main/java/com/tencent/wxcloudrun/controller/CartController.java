@@ -3,6 +3,7 @@ package com.tencent.wxcloudrun.controller;
 import com.tencent.wxcloudrun.config.ApiResponse;
 import com.tencent.wxcloudrun.model.CartItem;
 import com.tencent.wxcloudrun.service.CartService;
+import com.tencent.wxcloudrun.util.RequestUtil;
 import com.tencent.wxcloudrun.util.UrlUtil;
 import org.springframework.web.bind.annotation.*;
 
@@ -19,11 +20,6 @@ public class CartController {
     this.cartService = cartService;
   }
 
-  private String clientId(HttpServletRequest request) {
-    String id = request.getHeader("X-Client-Id");
-    return id == null || id.isEmpty() ? "anonymous" : id;
-  }
-
   private List<CartItem> withImageUrl(HttpServletRequest request, List<CartItem> items) {
     items.forEach(item -> UrlUtil.attachImageUrl(request, item.getFood()));
     return items;
@@ -31,30 +27,40 @@ public class CartController {
 
   @GetMapping
   public ApiResponse list(HttpServletRequest request) {
-    return ApiResponse.ok(withImageUrl(request, cartService.list(clientId(request))));
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
+    return ApiResponse.ok(withImageUrl(request, cartService.list(kitchenId, clientId)));
   }
 
   @PostMapping
   public ApiResponse add(@RequestBody Map<String, Object> body, HttpServletRequest request) {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
     String foodId = String.valueOf(body.get("foodId"));
     int quantity = body.get("quantity") == null ? 1 : ((Number) body.get("quantity")).intValue();
-    return ApiResponse.ok(withImageUrl(request, cartService.add(clientId(request), foodId, quantity)));
+    return ApiResponse.ok(withImageUrl(request, cartService.add(kitchenId, clientId, foodId, quantity)));
   }
 
   @PutMapping("/{foodId}")
   public ApiResponse setQuantity(@PathVariable String foodId, @RequestBody Map<String, Object> body,
       HttpServletRequest request) {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
     int quantity = ((Number) body.get("quantity")).intValue();
-    return ApiResponse.ok(withImageUrl(request, cartService.setQuantity(clientId(request), foodId, quantity)));
+    return ApiResponse.ok(withImageUrl(request, cartService.setQuantity(kitchenId, clientId, foodId, quantity)));
   }
 
   @DeleteMapping("/{foodId}")
   public ApiResponse remove(@PathVariable String foodId, HttpServletRequest request) {
-    return ApiResponse.ok(withImageUrl(request, cartService.remove(clientId(request), foodId)));
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
+    return ApiResponse.ok(withImageUrl(request, cartService.remove(kitchenId, clientId, foodId)));
   }
 
   @DeleteMapping
   public ApiResponse clear(HttpServletRequest request) {
-    return ApiResponse.ok(withImageUrl(request, cartService.clear(clientId(request))));
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
+    return ApiResponse.ok(withImageUrl(request, cartService.clear(kitchenId, clientId)));
   }
 }

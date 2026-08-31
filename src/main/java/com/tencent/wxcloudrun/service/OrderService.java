@@ -19,15 +19,19 @@ public class OrderService {
   private final OrderMapper orderMapper;
   private final CartService cartService;
   private final CartMapper cartMapper;
+  private final KitchenService kitchenService;
 
-  public OrderService(OrderMapper orderMapper, CartService cartService, CartMapper cartMapper) {
+  public OrderService(OrderMapper orderMapper, CartService cartService, CartMapper cartMapper,
+      KitchenService kitchenService) {
     this.orderMapper = orderMapper;
     this.cartService = cartService;
     this.cartMapper = cartMapper;
+    this.kitchenService = kitchenService;
   }
 
-  public List<Order> list(String clientId) {
-    List<Order> orders = orderMapper.findByClientId(clientId);
+  public List<Order> list(String kitchenId, String clientId) {
+    kitchenService.requireMember(kitchenId, clientId);
+    List<Order> orders = orderMapper.findByKitchenAndClient(kitchenId, clientId);
     for (Order order : orders) {
       order.setItems(orderMapper.findItemsByOrderId(order.getId()));
     }
@@ -35,8 +39,9 @@ public class OrderService {
   }
 
   @Transactional
-  public Order create(String clientId) {
-    List<CartItem> cart = cartService.list(clientId);
+  public Order create(String kitchenId, String clientId) {
+    kitchenService.requireMember(kitchenId, clientId);
+    List<CartItem> cart = cartService.list(kitchenId, clientId);
     if (cart.isEmpty()) {
       throw new BusinessException(400, "购物车为空");
     }
@@ -52,8 +57,11 @@ public class OrderService {
       items.add(item);
       total = total.add(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())));
     }
+    kitchenService.deductBalance(kitchenId, clientId, total);
+
     Order order = new Order();
     order.setId(IdUtil.uid("o"));
+    order.setKitchenId(kitchenId);
     order.setClientId(clientId);
     order.setItems(items);
     order.setTotal(total);
@@ -64,7 +72,7 @@ public class OrderService {
       item.setOrderId(order.getId());
       orderMapper.insertOrderItem(item);
     }
-    cartMapper.clear(clientId);
+    cartMapper.clearByKitchenAndClient(kitchenId, clientId);
     return order;
   }
 }

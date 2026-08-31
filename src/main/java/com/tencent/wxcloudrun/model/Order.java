@@ -8,6 +8,7 @@ import java.util.List;
 @Data
 public class Order {
   private String id;
+  private String kitchenId;
   private String clientId;
   private List<OrderItem> items;
   private BigDecimal total;

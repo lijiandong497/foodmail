@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tencent.wxcloudrun.dao.KitchenMemberMapper">
+  <select id="findByKitchenAndOpenid" resultType="com.tencent.wxcloudrun.model.KitchenMember">
+    SELECT id, kitchen_id AS kitchenId, openid, nickname, role, balance, joined_at AS joinedAt
+    FROM kitchen_members
+    WHERE kitchen_id = #{kitchenId} AND openid = #{openid}
+  </select>
+
+  <select id="findByKitchenId" resultType="com.tencent.wxcloudrun.model.KitchenMember">
+    SELECT id, kitchen_id AS kitchenId, openid, nickname, role, balance, joined_at AS joinedAt
+    FROM kitchen_members
+    WHERE kitchen_id = #{kitchenId}
+    ORDER BY joined_at ASC
+  </select>
+
+  <insert id="insert">
+    INSERT INTO kitchen_members (kitchen_id, openid, nickname, role, balance, joined_at)
+    VALUES (#{kitchenId}, #{openid}, #{nickname}, #{role}, #{balance}, #{joinedAt})
+  </insert>
+
+  <update id="updateBalance">
+    UPDATE kitchen_members SET balance = #{balance}
+    WHERE kitchen_id = #{kitchenId} AND openid = #{openid}
+  </update>
+
+  <update id="deductBalance">
+    UPDATE kitchen_members
+    SET balance = balance - #{amount}
+    WHERE kitchen_id = #{kitchenId} AND openid = #{openid} AND balance >= #{amount}
+  </update>
+
+  <delete id="deleteByKitchenAndOpenid">
+    DELETE FROM kitchen_members WHERE kitchen_id = #{kitchenId} AND openid = #{openid}
+  </delete>
+
+  <delete id="deleteByKitchenId">
+    DELETE FROM kitchen_members WHERE kitchen_id = #{kitchenId}
+  </delete>
+
+  <select id="countByKitchenId" resultType="int">
+    SELECT COUNT(*) FROM kitchen_members WHERE kitchen_id = #{kitchenId}
+  </select>
+</mapper>

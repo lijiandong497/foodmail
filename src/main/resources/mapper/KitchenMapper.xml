@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tencent.wxcloudrun.dao.KitchenMapper">
+  <select id="findById" resultType="com.tencent.wxcloudrun.model.Kitchen">
+    SELECT id, name, invite_code AS inviteCode, owner_openid AS ownerOpenid, created_at AS createdAt
+    FROM kitchens WHERE id = #{id}
+  </select>
+
+  <select id="findByInviteCode" resultType="com.tencent.wxcloudrun.model.Kitchen">
+    SELECT id, name, invite_code AS inviteCode, owner_openid AS ownerOpenid, created_at AS createdAt
+    FROM kitchens WHERE invite_code = #{inviteCode}
+  </select>
+
+  <select id="findByOpenid" resultType="com.tencent.wxcloudrun.model.Kitchen">
+    SELECT k.id, k.name, k.invite_code AS inviteCode, k.owner_openid AS ownerOpenid, k.created_at AS createdAt,
+           m.role AS role,
+           (SELECT COUNT(*) FROM kitchen_members km WHERE km.kitchen_id = k.id) AS memberCount
+    FROM kitchens k
+    JOIN kitchen_members m ON m.kitchen_id = k.id AND m.openid = #{openid}
+    ORDER BY k.created_at DESC
+  </select>
+
+  <insert id="insert">
+    INSERT INTO kitchens (id, name, invite_code, owner_openid, created_at)
+    VALUES (#{id}, #{name}, #{inviteCode}, #{ownerOpenid}, #{createdAt})
+  </insert>
+
+  <update id="updateName">
+    UPDATE kitchens SET name = #{name} WHERE id = #{id}
+  </update>
+
+  <delete id="deleteById">
+    DELETE FROM kitchens WHERE id = #{id}
+  </delete>
+</mapper>

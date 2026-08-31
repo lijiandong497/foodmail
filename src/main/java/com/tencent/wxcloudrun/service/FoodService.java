@@ -2,7 +2,6 @@ package com.tencent.wxcloudrun.service;
 
 import com.tencent.wxcloudrun.config.BusinessException;
 import com.tencent.wxcloudrun.dao.CartMapper;
-import com.tencent.wxcloudrun.dao.FoodGroupMapper;
 import com.tencent.wxcloudrun.dao.FoodMapper;
 import com.tencent.wxcloudrun.model.Food;
 import com.tencent.wxcloudrun.util.IdUtil;
@@ -17,89 +16,63 @@ import java.util.List;
 @Service
 public class FoodService {
   private final FoodMapper foodMapper;
-  private final FoodGroupMapper foodGroupMapper;
+  private final FoodGroupService foodGroupService;
   private final CartMapper cartMapper;
   private final FileService fileService;
+  private final KitchenService kitchenService;
 
-  public FoodService(FoodMapper foodMapper, FoodGroupMapper foodGroupMapper, CartMapper cartMapper,
-      FileService fileService) {
+  public FoodService(FoodMapper foodMapper, FoodGroupService foodGroupService, CartMapper cartMapper,
+      FileService fileService, KitchenService kitchenService) {
     this.foodMapper = foodMapper;
-    this.foodGroupMapper = foodGroupMapper;
+    this.foodGroupService = foodGroupService;
     this.cartMapper = cartMapper;
     this.fileService = fileService;
+    this.kitchenService = kitchenService;
   }
 
-  public List<Food> list(String groupId) {
-    return foodMapper.findAll(groupId);
+  public List<Food> list(String kitchenId, String openid, String groupId) {
+    kitchenService.requireMember(kitchenId, openid);
+    return foodMapper.findAllByKitchenId(kitchenId, groupId);
   }
 
-  public Food get(String id) {
-    Food food = foodMapper.findById(id);
+  public Food get(String kitchenId, String openid, String id) {
+    kitchenService.requireMember(kitchenId, openid);
+    Food food = foodMapper.findByIdInKitchen(kitchenId, id);
     if (food == null) {
       throw new BusinessException(404, "食物不存在");
     }
     return food;
   }
 
-  public Food create(String name, String groupId, BigDecimal price, String description, MultipartFile image)
-      throws IOException {
-    validateFoodInput(name, groupId, price, image, true);
-    Food food = new Food();
-    food.setId(IdUtil.uid("f"));
-    food.setName(name.trim());
-    food.setGroupId(groupId.trim());
-    food.setPrice(price);
-    food.setDescription(description == null ? "" : description.trim());
-    food.setImage(saveImage(image));
-    food.setCreatedAt(System.currentTimeMillis());
+  public Food create(String kitchenId, String openid, String name, String groupId, BigDecimal price,
+      String description, MultipartFile image) throws IOException {
+    kitchenService.requireOwner(kitchenId, openid);
+    validateFoodInput(kitchenId, name, groupId, price, image, true);
+    Food food = buildFood(name, groupId, price, description, saveImage(image));
     foodMapper.insert(food);
     return food;
   }
 
-  public Food createFromBase64(String name, String groupId, BigDecimal price, String description,
-      String imageBase64, String imageExt) throws IOException {
-    return createFromBytes(name, groupId, price, description, decodeImageBase64(imageBase64), imageExt);
+  public Food createFromBase64(String kitchenId, String openid, String name, String groupId, BigDecimal price,
+      String description, String imageBase64, String imageExt) throws IOException {
+    return createFromBytes(kitchenId, openid, name, groupId, price, description,
+        decodeImageBase64(imageBase64), imageExt);
   }
 
-  public Food createFromBytes(String name, String groupId, BigDecimal price, String description, byte[] imageBytes,
-      String imageExt) throws IOException {
-    validateFoodInputBytes(name, groupId, price, imageBytes, true);
-    Food food = new Food();
-    food.setId(IdUtil.uid("f"));
-    food.setName(name.trim());
-    food.setGroupId(groupId.trim());
-    food.setPrice(price);
-    food.setDescription(description == null ? "" : description.trim());
-    food.setImage(saveImageBytes(imageBytes, imageExt));
-    food.setCreatedAt(System.currentTimeMillis());
+  public Food createFromBytes(String kitchenId, String openid, String name, String groupId, BigDecimal price,
+      String description, byte[] imageBytes, String imageExt) throws IOException {
+    kitchenService.requireOwner(kitchenId, openid);
+    validateFoodInputBytes(kitchenId, name, groupId, price, imageBytes, true);
+    Food food = buildFood(name, groupId, price, description, saveImageBytes(imageBytes, imageExt));
     foodMapper.insert(food);
     return food;
   }
 
-  public Food update(String id, String name, String groupId, BigDecimal price, String description,
-      MultipartFile image) throws IOException {
-    Food food = get(id);
-    if (name != null) {
-      if (name.trim().isEmpty()) {
-        throw new BusinessException(400, "请填写食物名称");
-      }
-      food.setName(name.trim());
-    }
-    if (groupId != null) {
-      if (foodGroupMapper.findById(groupId.trim()) == null) {
-        throw new BusinessException(400, "分组不存在");
-      }
-      food.setGroupId(groupId.trim());
-    }
-    if (price != null) {
-      if (price.compareTo(BigDecimal.ZERO) < 0) {
-        throw new BusinessException(400, "请输入有效价格");
-      }
-      food.setPrice(price);
-    }
-    if (description != null) {
-      food.setDescription(description.trim());
-    }
+  public Food update(String kitchenId, String openid, String id, String name, String groupId, BigDecimal price,
+      String description, MultipartFile image) throws IOException {
+    kitchenService.requireOwner(kitchenId, openid);
+    Food food = get(kitchenId, openid, id);
+    applyUpdates(kitchenId, food, name, groupId, price, description);
     if (image != null && !image.isEmpty()) {
       replaceImage(food, saveImage(image));
     }
@@ -107,14 +80,46 @@ public class FoodService {
     return food;
   }
 
-  public Food updateFromBase64(String id, String name, String groupId, BigDecimal price, String description,
-      String imageBase64, String imageExt) throws IOException {
-    return updateFromBytes(id, name, groupId, price, description, decodeImageBase64(imageBase64), imageExt);
+  public Food updateFromBase64(String kitchenId, String openid, String id, String name, String groupId,
+      BigDecimal price, String description, String imageBase64, String imageExt) throws IOException {
+    return updateFromBytes(kitchenId, openid, id, name, groupId, price, description,
+        decodeImageBase64(imageBase64), imageExt);
   }
 
-  public Food updateFromBytes(String id, String name, String groupId, BigDecimal price, String description,
-      byte[] imageBytes, String imageExt) throws IOException {
-    Food food = get(id);
+  public Food updateFromBytes(String kitchenId, String openid, String id, String name, String groupId,
+      BigDecimal price, String description, byte[] imageBytes, String imageExt) throws IOException {
+    kitchenService.requireOwner(kitchenId, openid);
+    Food food = get(kitchenId, openid, id);
+    applyUpdates(kitchenId, food, name, groupId, price, description);
+    if (imageBytes != null && imageBytes.length > 0) {
+      replaceImage(food, saveImageBytes(imageBytes, imageExt));
+    }
+    foodMapper.update(food);
+    return food;
+  }
+
+  public void delete(String kitchenId, String openid, String id) {
+    kitchenService.requireOwner(kitchenId, openid);
+    Food food = get(kitchenId, openid, id);
+    foodMapper.deleteById(id);
+    cartMapper.deleteByFoodId(id);
+    fileService.deleteIfExists(food.getImage());
+  }
+
+  private Food buildFood(String name, String groupId, BigDecimal price, String description, String imageId) {
+    Food food = new Food();
+    food.setId(IdUtil.uid("f"));
+    food.setName(name.trim());
+    food.setGroupId(groupId.trim());
+    food.setPrice(price);
+    food.setDescription(description == null ? "" : description.trim());
+    food.setImage(imageId);
+    food.setCreatedAt(System.currentTimeMillis());
+    return food;
+  }
+
+  private void applyUpdates(String kitchenId, Food food, String name, String groupId, BigDecimal price,
+      String description) {
     if (name != null) {
       if (name.trim().isEmpty()) {
         throw new BusinessException(400, "请填写食物名称");
@@ -122,9 +127,7 @@ public class FoodService {
       food.setName(name.trim());
     }
     if (groupId != null) {
-      if (foodGroupMapper.findById(groupId.trim()) == null) {
-        throw new BusinessException(400, "分组不存在");
-      }
+      foodGroupService.requireGroupInKitchen(kitchenId, groupId.trim());
       food.setGroupId(groupId.trim());
     }
     if (price != null) {
@@ -136,18 +139,6 @@ public class FoodService {
     if (description != null) {
       food.setDescription(description.trim());
     }
-    if (imageBytes != null && imageBytes.length > 0) {
-      replaceImage(food, saveImageBytes(imageBytes, imageExt));
-    }
-    foodMapper.update(food);
-    return food;
-  }
-
-  public void delete(String id) {
-    Food food = get(id);
-    foodMapper.deleteById(id);
-    cartMapper.deleteByFoodId(id);
-    fileService.deleteIfExists(food.getImage());
   }
 
   private void replaceImage(Food food, String newImageId) {
@@ -156,35 +147,24 @@ public class FoodService {
     fileService.deleteIfExists(oldImageId);
   }
 
-  private void validateFoodInput(String name, String groupId, BigDecimal price, MultipartFile image, boolean requireImage) {
-    if (name == null || name.trim().isEmpty()) {
-      throw new BusinessException(400, "请填写食物名称");
-    }
-    if (groupId == null || groupId.trim().isEmpty()) {
-      throw new BusinessException(400, "请选择分组");
-    }
-    if (foodGroupMapper.findById(groupId.trim()) == null) {
-      throw new BusinessException(400, "分组不存在");
-    }
-    if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
-      throw new BusinessException(400, "请输入有效价格");
-    }
+  private void validateFoodInput(String kitchenId, String name, String groupId, BigDecimal price,
+      MultipartFile image, boolean requireImage) {
+    validateFoodInputBytes(kitchenId, name, groupId, price,
+        requireImage && (image == null || image.isEmpty()) ? null : new byte[0], requireImage);
     if (requireImage && (image == null || image.isEmpty())) {
       throw new BusinessException(400, "请上传食物照片");
     }
   }
 
-  private void validateFoodInputBytes(String name, String groupId, BigDecimal price, byte[] imageBytes,
-      boolean requireImage) {
+  private void validateFoodInputBytes(String kitchenId, String name, String groupId, BigDecimal price,
+      byte[] imageBytes, boolean requireImage) {
     if (name == null || name.trim().isEmpty()) {
       throw new BusinessException(400, "请填写食物名称");
     }
     if (groupId == null || groupId.trim().isEmpty()) {
       throw new BusinessException(400, "请选择分组");
     }
-    if (foodGroupMapper.findById(groupId.trim()) == null) {
-      throw new BusinessException(400, "分组不存在");
-    }
+    foodGroupService.requireGroupInKitchen(kitchenId, groupId.trim());
     if (price == null || price.compareTo(BigDecimal.ZERO) < 0) {
       throw new BusinessException(400, "请输入有效价格");
     }

@@ -1,31 +1,51 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.FoodMapper">
-  <select id="findAll" resultType="com.tencent.wxcloudrun.model.Food">
-    SELECT id, name, group_id AS groupId, image, price, description, created_at AS createdAt
-    FROM foods
+  <select id="findAllByKitchenId" resultType="com.tencent.wxcloudrun.model.Food">
+    SELECT f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
+    FROM foods f
+    JOIN food_groups g ON g.id = f.group_id
+    WHERE g.kitchen_id = #{kitchenId}
     <if test="groupId != null and groupId != ''">
-      WHERE group_id = #{groupId}
+      AND f.group_id = #{groupId}
     </if>
-    ORDER BY created_at DESC
+    ORDER BY f.created_at DESC
   </select>
+
   <select id="findById" resultType="com.tencent.wxcloudrun.model.Food">
     SELECT id, name, group_id AS groupId, image, price, description, created_at AS createdAt
     FROM foods WHERE id = #{id}
   </select>
+
+  <select id="findByIdInKitchen" resultType="com.tencent.wxcloudrun.model.Food">
+    SELECT f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
+    FROM foods f
+    JOIN food_groups g ON g.id = f.group_id
+    WHERE f.id = #{id} AND g.kitchen_id = #{kitchenId}
+  </select>
+
   <insert id="insert">
     INSERT INTO foods (id, name, group_id, image, price, description, created_at)
     VALUES (#{id}, #{name}, #{groupId}, #{image}, #{price}, #{description}, #{createdAt})
   </insert>
+
   <update id="update">
     UPDATE foods
     SET name = #{name}, group_id = #{groupId}, image = #{image}, price = #{price}, description = #{description}
     WHERE id = #{id}
   </update>
+
   <delete id="deleteById">
     DELETE FROM foods WHERE id = #{id}
   </delete>
+
   <update id="updateGroupForFoods">
     UPDATE foods SET group_id = #{toGroupId} WHERE group_id = #{fromGroupId}
   </update>
+
+  <delete id="deleteByKitchenId">
+    DELETE f FROM foods f
+    JOIN food_groups g ON g.id = f.group_id
+    WHERE g.kitchen_id = #{kitchenId}
+  </delete>
 </mapper>

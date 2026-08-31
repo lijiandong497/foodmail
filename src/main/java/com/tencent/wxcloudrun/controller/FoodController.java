@@ -3,6 +3,7 @@ package com.tencent.wxcloudrun.controller;
 import com.tencent.wxcloudrun.config.ApiResponse;
 import com.tencent.wxcloudrun.model.Food;
 import com.tencent.wxcloudrun.service.FoodService;
+import com.tencent.wxcloudrun.util.RequestUtil;
 import com.tencent.wxcloudrun.util.UrlUtil;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
@@ -27,7 +28,9 @@ public class FoodController {
 
   @GetMapping
   public ApiResponse list(@RequestParam(required = false) String groupId, HttpServletRequest request) {
-    List<Food> foods = foodService.list(groupId).stream()
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
+    List<Food> foods = foodService.list(kitchenId, openid, groupId).stream()
         .peek(f -> UrlUtil.attachImageUrl(request, f))
         .collect(Collectors.toList());
     return ApiResponse.ok(foods);
@@ -35,7 +38,9 @@ public class FoodController {
 
   @GetMapping("/{id}")
   public ApiResponse get(@PathVariable String id, HttpServletRequest request) {
-    Food food = foodService.get(id);
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
+    Food food = foodService.get(kitchenId, openid, id);
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }
@@ -47,20 +52,25 @@ public class FoodController {
       @RequestParam(required = false, defaultValue = "") String description,
       @RequestParam("image") MultipartFile image,
       HttpServletRequest request) throws Exception {
-    Food food = foodService.create(name, groupId, price, description, image);
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
+    Food food = foodService.create(kitchenId, openid, name, groupId, price, description, image);
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }
 
   @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
   public ApiResponse createJson(@RequestBody Map<String, Object> body, HttpServletRequest request) throws Exception {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
     String name = String.valueOf(body.get("name"));
     String groupId = String.valueOf(body.get("groupId"));
     BigDecimal price = new BigDecimal(String.valueOf(body.get("price")));
     String description = body.get("description") == null ? "" : String.valueOf(body.get("description"));
     String imageBase64 = body.get("imageBase64") == null ? "" : String.valueOf(body.get("imageBase64"));
     String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
-    Food food = foodService.createFromBase64(name, groupId, price, description, imageBase64, imageExt);
+    Food food = foodService.createFromBase64(kitchenId, openid, name, groupId, price, description, imageBase64,
+        imageExt);
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }
@@ -73,7 +83,11 @@ public class FoodController {
       @RequestHeader(value = "X-Image-Ext", required = false, defaultValue = ".jpg") String imageExt,
       @RequestBody byte[] imageBytes,
       HttpServletRequest request) throws Exception {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
     Food food = foodService.createFromBytes(
+        kitchenId,
+        openid,
         decodeHeader(name),
         groupId,
         new BigDecimal(price),
@@ -93,7 +107,11 @@ public class FoodController {
       @RequestHeader(value = "X-Image-Ext", required = false, defaultValue = ".jpg") String imageExt,
       @RequestBody byte[] imageBytes,
       HttpServletRequest request) throws Exception {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
     Food food = foodService.updateFromBytes(
+        kitchenId,
+        openid,
         id,
         name == null ? null : decodeHeader(name),
         groupId,
@@ -108,6 +126,8 @@ public class FoodController {
   @PutMapping(value = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
   public ApiResponse updateJson(@PathVariable String id, @RequestBody Map<String, Object> body,
       HttpServletRequest request) throws Exception {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
     String name = body.get("name") == null ? null : String.valueOf(body.get("name"));
     String groupId = body.get("groupId") == null ? null : String.valueOf(body.get("groupId"));
     BigDecimal price = body.get("price") == null ? null : new BigDecimal(String.valueOf(body.get("price")));
@@ -116,9 +136,10 @@ public class FoodController {
     String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
     Food food;
     if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
-      food = foodService.updateFromBase64(id, name, groupId, price, description, imageBase64, imageExt);
+      food = foodService.updateFromBase64(kitchenId, openid, id, name, groupId, price, description, imageBase64,
+          imageExt);
     } else {
-      food = foodService.update(id, name, groupId, price, description, null);
+      food = foodService.update(kitchenId, openid, id, name, groupId, price, description, null);
     }
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
@@ -132,14 +153,18 @@ public class FoodController {
       @RequestParam(required = false) String description,
       @RequestParam(value = "image", required = false) MultipartFile image,
       HttpServletRequest request) throws Exception {
-    Food food = foodService.update(id, name, groupId, price, description, image);
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
+    Food food = foodService.update(kitchenId, openid, id, name, groupId, price, description, image);
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }
 
   @DeleteMapping("/{id}")
-  public ApiResponse delete(@PathVariable String id) {
-    foodService.delete(id);
+  public ApiResponse delete(@PathVariable String id, HttpServletRequest request) {
+    String kitchenId = RequestUtil.kitchenId(request);
+    String openid = RequestUtil.clientId(request);
+    foodService.delete(kitchenId, openid, id);
     return ApiResponse.ok(true);
   }
 

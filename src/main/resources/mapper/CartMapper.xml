@@ -1,28 +1,38 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.CartMapper">
-  <select id="findByClientId" resultType="map">
+  <select id="findByKitchenAndClient" resultType="map">
     SELECT c.food_id AS foodId, c.quantity,
            f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
     FROM cart_items c
     JOIN foods f ON f.id = c.food_id
-    WHERE c.client_id = #{clientId}
+    WHERE c.kitchen_id = #{kitchenId} AND c.client_id = #{clientId}
   </select>
+
   <insert id="upsert">
-    INSERT INTO cart_items (client_id, food_id, quantity)
-    VALUES (#{clientId}, #{foodId}, #{quantity})
+    INSERT INTO cart_items (kitchen_id, client_id, food_id, quantity)
+    VALUES (#{kitchenId}, #{clientId}, #{foodId}, #{quantity})
     ON DUPLICATE KEY UPDATE quantity = quantity + #{quantity}
   </insert>
+
   <update id="updateQuantity">
     UPDATE cart_items SET quantity = #{quantity}
-    WHERE client_id = #{clientId} AND food_id = #{foodId}
+    WHERE kitchen_id = #{kitchenId} AND client_id = #{clientId} AND food_id = #{foodId}
   </update>
+
   <delete id="deleteItem">
-    DELETE FROM cart_items WHERE client_id = #{clientId} AND food_id = #{foodId}
+    DELETE FROM cart_items
+    WHERE kitchen_id = #{kitchenId} AND client_id = #{clientId} AND food_id = #{foodId}
   </delete>
-  <delete id="clear">
-    DELETE FROM cart_items WHERE client_id = #{clientId}
+
+  <delete id="clearByKitchenAndClient">
+    DELETE FROM cart_items WHERE kitchen_id = #{kitchenId} AND client_id = #{clientId}
   </delete>
+
+  <delete id="clearByKitchenId">
+    DELETE FROM cart_items WHERE kitchen_id = #{kitchenId}
+  </delete>
+
   <delete id="deleteByFoodId">
     DELETE FROM cart_items WHERE food_id = #{foodId}
   </delete>

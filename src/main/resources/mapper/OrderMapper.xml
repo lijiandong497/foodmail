@@ -1,21 +1,35 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.OrderMapper">
-  <select id="findByClientId" resultType="com.tencent.wxcloudrun.model.Order">
+  <select id="findByKitchenAndClient" resultType="com.tencent.wxcloudrun.model.Order">
     SELECT id, total, created_at AS createdAt, status
-    FROM orders WHERE client_id = #{clientId}
+    FROM orders
+    WHERE kitchen_id = #{kitchenId} AND client_id = #{clientId}
     ORDER BY created_at DESC
   </select>
+
   <select id="findItemsByOrderId" resultType="com.tencent.wxcloudrun.model.OrderItem">
     SELECT food_id AS foodId, name, image, price, quantity
     FROM order_items WHERE order_id = #{orderId}
   </select>
+
   <insert id="insertOrder">
-    INSERT INTO orders (id, client_id, total, status, created_at)
-    VALUES (#{id}, #{clientId}, #{total}, #{status}, #{createdAt})
+    INSERT INTO orders (id, kitchen_id, client_id, total, status, created_at)
+    VALUES (#{id}, #{kitchenId}, #{clientId}, #{total}, #{status}, #{createdAt})
   </insert>
+
   <insert id="insertOrderItem">
     INSERT INTO order_items (order_id, food_id, name, image, price, quantity)
     VALUES (#{orderId}, #{foodId}, #{name}, #{image}, #{price}, #{quantity})
   </insert>
+
+  <delete id="deleteByKitchenId">
+    DELETE FROM orders WHERE kitchen_id = #{kitchenId}
+  </delete>
+
+  <delete id="deleteItemsByKitchenId">
+    DELETE oi FROM order_items oi
+    JOIN orders o ON o.id = oi.order_id
+    WHERE o.kitchen_id = #{kitchenId}
+  </delete>
 </mapper>

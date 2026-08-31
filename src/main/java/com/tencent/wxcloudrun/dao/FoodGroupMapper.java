@@ -1,14 +1,12 @@
 package com.tencent.wxcloudrun.dao;
 
 import com.tencent.wxcloudrun.model.FoodGroup;
-import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
 
-@Mapper
 public interface FoodGroupMapper {
-  List<FoodGroup> findAll();
+  List<FoodGroup> findAllByKitchenId(@Param("kitchenId") String kitchenId);
 
   FoodGroup findById(@Param("id") String id);
 
@@ -18,5 +16,7 @@ public interface FoodGroupMapper {
 
   int deleteById(@Param("id") String id);
 
-  int count();
+  int countByKitchenId(@Param("kitchenId") String kitchenId);
+
+  int deleteByKitchenId(@Param("kitchenId") String kitchenId);
 }

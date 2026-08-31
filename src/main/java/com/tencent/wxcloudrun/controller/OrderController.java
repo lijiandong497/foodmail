@@ -3,6 +3,7 @@ package com.tencent.wxcloudrun.controller;
 import com.tencent.wxcloudrun.config.ApiResponse;
 import com.tencent.wxcloudrun.model.Order;
 import com.tencent.wxcloudrun.service.OrderService;
+import com.tencent.wxcloudrun.util.RequestUtil;
 import com.tencent.wxcloudrun.util.UrlUtil;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -21,21 +22,20 @@ public class OrderController {
     this.orderService = orderService;
   }
 
-  private String clientId(HttpServletRequest request) {
-    String id = request.getHeader("X-Client-Id");
-    return id == null || id.isEmpty() ? "anonymous" : id;
-  }
-
   @GetMapping
   public ApiResponse list(HttpServletRequest request) {
-    List<Order> orders = orderService.list(clientId(request));
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
+    List<Order> orders = orderService.list(kitchenId, clientId);
     orders.forEach(order -> order.getItems().forEach(item -> UrlUtil.attachImageUrl(request, item)));
     return ApiResponse.ok(orders);
   }
 
   @PostMapping
   public ApiResponse create(HttpServletRequest request) {
-    Order order = orderService.create(clientId(request));
+    String kitchenId = RequestUtil.kitchenId(request);
+    String clientId = RequestUtil.clientId(request);
+    Order order = orderService.create(kitchenId, clientId);
     order.getItems().forEach(item -> UrlUtil.attachImageUrl(request, item));
     return ApiResponse.ok(order);
   }

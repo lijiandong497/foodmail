@@ -16,14 +16,62 @@ import java.util.Map;
 public class CartService {
   private final CartMapper cartMapper;
   private final FoodMapper foodMapper;
+  private final KitchenService kitchenService;
 
-  public CartService(CartMapper cartMapper, FoodMapper foodMapper) {
+  public CartService(CartMapper cartMapper, FoodMapper foodMapper, KitchenService kitchenService) {
     this.cartMapper = cartMapper;
     this.foodMapper = foodMapper;
+    this.kitchenService = kitchenService;
   }
 
-  public List<CartItem> list(String clientId) {
-    List<Map<String, Object>> rows = cartMapper.findByClientId(clientId);
+  public List<CartItem> list(String kitchenId, String clientId) {
+    kitchenService.requireMember(kitchenId, clientId);
+    return mapRows(cartMapper.findByKitchenAndClient(kitchenId, clientId));
+  }
+
+  public List<CartItem> add(String kitchenId, String clientId, String foodId, int quantity) {
+    kitchenService.requireMember(kitchenId, clientId);
+    if (foodId == null || foodId.trim().isEmpty()) {
+      throw new BusinessException(400, "缺少 foodId");
+    }
+    if (quantity <= 0) {
+      throw new BusinessException(400, "数量无效");
+    }
+    if (foodMapper.findByIdInKitchen(kitchenId, foodId) == null) {
+      throw new BusinessException(404, "食物不存在");
+    }
+    cartMapper.upsert(kitchenId, clientId, foodId, quantity);
+    return list(kitchenId, clientId);
+  }
+
+  public List<CartItem> setQuantity(String kitchenId, String clientId, String foodId, int quantity) {
+    kitchenService.requireMember(kitchenId, clientId);
+    if (quantity <= 0) {
+      cartMapper.deleteItem(kitchenId, clientId, foodId);
+    } else {
+      List<CartItem> current = list(kitchenId, clientId);
+      boolean exists = current.stream().anyMatch(i -> i.getFoodId().equals(foodId));
+      if (!exists) {
+        throw new BusinessException(404, "购物车中无此商品");
+      }
+      cartMapper.updateQuantity(kitchenId, clientId, foodId, quantity);
+    }
+    return list(kitchenId, clientId);
+  }
+
+  public List<CartItem> remove(String kitchenId, String clientId, String foodId) {
+    kitchenService.requireMember(kitchenId, clientId);
+    cartMapper.deleteItem(kitchenId, clientId, foodId);
+    return list(kitchenId, clientId);
+  }
+
+  public List<CartItem> clear(String kitchenId, String clientId) {
+    kitchenService.requireMember(kitchenId, clientId);
+    cartMapper.clearByKitchenAndClient(kitchenId, clientId);
+    return new ArrayList<>();
+  }
+
+  private List<CartItem> mapRows(List<Map<String, Object>> rows) {
     List<CartItem> items = new ArrayList<>();
     for (Map<String, Object> row : rows) {
       CartItem item = new CartItem();
@@ -41,43 +89,5 @@ public class CartService {
       items.add(item);
     }
     return items;
-  }
-
-  public List<CartItem> add(String clientId, String foodId, int quantity) {
-    if (foodId == null || foodId.trim().isEmpty()) {
-      throw new BusinessException(400, "缺少 foodId");
-    }
-    if (quantity <= 0) {
-      throw new BusinessException(400, "数量无效");
-    }
-    if (foodMapper.findById(foodId) == null) {
-      throw new BusinessException(404, "食物不存在");
-    }
-    cartMapper.upsert(clientId, foodId, quantity);
-    return list(clientId);
-  }
-
-  public List<CartItem> setQuantity(String clientId, String foodId, int quantity) {
-    if (quantity <= 0) {
-      cartMapper.deleteItem(clientId, foodId);
-    } else {
-      List<CartItem> current = list(clientId);
-      boolean exists = current.stream().anyMatch(i -> i.getFoodId().equals(foodId));
-      if (!exists) {
-        throw new BusinessException(404, "购物车中无此商品");
-      }
-      cartMapper.updateQuantity(clientId, foodId, quantity);
-    }
-    return list(clientId);
-  }
-
-  public List<CartItem> remove(String clientId, String foodId) {
-    cartMapper.deleteItem(clientId, foodId);
-    return list(clientId);
-  }
-
-  public List<CartItem> clear(String clientId) {
-    cartMapper.clear(clientId);
-    return new ArrayList<>();
   }
 }

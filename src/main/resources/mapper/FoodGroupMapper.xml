@@ -1,22 +1,36 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.FoodGroupMapper">
-  <select id="findAll" resultType="com.tencent.wxcloudrun.model.FoodGroup">
-    SELECT id, name, created_at AS createdAt FROM food_groups ORDER BY created_at ASC
+  <select id="findAllByKitchenId" resultType="com.tencent.wxcloudrun.model.FoodGroup">
+    SELECT id, kitchen_id AS kitchenId, name, created_at AS createdAt
+    FROM food_groups
+    WHERE kitchen_id = #{kitchenId}
+    ORDER BY created_at ASC
   </select>
+
   <select id="findById" resultType="com.tencent.wxcloudrun.model.FoodGroup">
-    SELECT id, name, created_at AS createdAt FROM food_groups WHERE id = #{id}
+    SELECT id, kitchen_id AS kitchenId, name, created_at AS createdAt
+    FROM food_groups WHERE id = #{id}
   </select>
+
   <insert id="insert">
-    INSERT INTO food_groups (id, name, created_at) VALUES (#{id}, #{name}, #{createdAt})
+    INSERT INTO food_groups (id, kitchen_id, name, created_at)
+    VALUES (#{id}, #{kitchenId}, #{name}, #{createdAt})
   </insert>
+
   <update id="updateName">
     UPDATE food_groups SET name = #{name} WHERE id = #{id}
   </update>
+
   <delete id="deleteById">
     DELETE FROM food_groups WHERE id = #{id}
   </delete>
-  <select id="count" resultType="int">
-    SELECT COUNT(*) FROM food_groups
+
+  <select id="countByKitchenId" resultType="int">
+    SELECT COUNT(*) FROM food_groups WHERE kitchen_id = #{kitchenId}
   </select>
+
+  <delete id="deleteByKitchenId">
+    DELETE FROM food_groups WHERE kitchen_id = #{kitchenId}
+  </delete>
 </mapper>
