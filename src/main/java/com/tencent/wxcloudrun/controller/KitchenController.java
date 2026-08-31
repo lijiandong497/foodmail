@@ -38,7 +38,17 @@ public class KitchenController {
 
   @PostMapping("/join")
   public ApiResponse join(@RequestBody Map<String, String> body, HttpServletRequest request) {
-    return ApiResponse.ok(kitchenService.join(RequestUtil.clientId(request), body.get("inviteCode")));
+    return ApiResponse.ok(kitchenService.joinById(RequestUtil.clientId(request), body.get("kitchenId")));
+  }
+
+  @GetMapping("/{id}/preview")
+  public ApiResponse preview(@PathVariable String id) {
+    return ApiResponse.ok(kitchenService.preview(id));
+  }
+
+  @PostMapping("/{id}/join")
+  public ApiResponse joinByPath(@PathVariable String id, HttpServletRequest request) {
+    return ApiResponse.ok(kitchenService.joinById(RequestUtil.clientId(request), id));
   }
 
   @PutMapping("/{id}")

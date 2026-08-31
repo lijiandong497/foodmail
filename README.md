@@ -27,7 +27,9 @@
 - `GET /api/kitchens/mine` — 我加入的厨房列表
 - `GET /api/kitchens/{id}` — 厨房详情
 - `POST /api/kitchens` — 创建厨房 `{ name }`
-- `POST /api/kitchens/join` — 邀请码加入 `{ inviteCode }`
+- `POST /api/kitchens/join` — 通过分享链接加入 `{ kitchenId }`
+- `GET /api/kitchens/{id}/preview` — 邀请预览（无需已是成员）
+- `POST /api/kitchens/{id}/join` — 路径形式加入
 - `PUT /api/kitchens/{id}` — 修改厨房名称 `{ name }`（厨房主）
 - `DELETE /api/kitchens/{id}` — 注销厨房（厨房主）
 - `POST /api/kitchens/{id}/leave` — 退出厨房（成员）

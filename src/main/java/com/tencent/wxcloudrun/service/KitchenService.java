@@ -84,13 +84,13 @@ public class KitchenService {
   }
 
   @Transactional
-  public Kitchen join(String openid, String inviteCode) {
-    if (inviteCode == null || inviteCode.trim().isEmpty()) {
-      throw new BusinessException(400, "请输入邀请码");
+  public Kitchen joinById(String openid, String kitchenId) {
+    if (kitchenId == null || kitchenId.trim().isEmpty()) {
+      throw new BusinessException(400, "邀请无效");
     }
-    Kitchen kitchen = kitchenMapper.findByInviteCode(inviteCode.trim().toUpperCase());
+    Kitchen kitchen = kitchenMapper.findById(kitchenId.trim());
     if (kitchen == null) {
-      throw new BusinessException(404, "邀请码无效");
+      throw new BusinessException(404, "厨房不存在或邀请已失效");
     }
     KitchenMember existing = kitchenMemberMapper.findByKitchenAndOpenid(kitchen.getId(), openid);
     if (existing != null) {
@@ -108,6 +108,17 @@ public class KitchenService {
     kitchenMemberMapper.insert(member);
     kitchen.setRole("member");
     kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchen.getId()));
+    return kitchen;
+  }
+
+  /** 分享邀请预览：不要求已是成员 */
+  public Kitchen preview(String kitchenId) {
+    Kitchen kitchen = kitchenMapper.findById(kitchenId);
+    if (kitchen == null) {
+      throw new BusinessException(404, "厨房不存在或邀请已失效");
+    }
+    kitchen.setInviteCode(null);
+    kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchenId));
     return kitchen;
   }
 
