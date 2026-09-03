@@ -16,6 +16,9 @@ public interface KitchenMemberMapper {
   int updateBalance(@Param("kitchenId") String kitchenId, @Param("openid") String openid,
       @Param("balance") BigDecimal balance);
 
+  int updateNickname(@Param("kitchenId") String kitchenId, @Param("openid") String openid,
+      @Param("nickname") String nickname);
+
   int deductBalance(@Param("kitchenId") String kitchenId, @Param("openid") String openid,
       @Param("amount") BigDecimal amount);
 

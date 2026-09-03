@@ -82,6 +82,20 @@ public class KitchenController {
         kitchenService.updateMemberBalance(id, RequestUtil.clientId(request), openid, balance));
   }
 
+  @PutMapping("/{id}/members/{openid}/nickname")
+  public ApiResponse updateNickname(@PathVariable String id, @PathVariable String openid,
+      @RequestBody Map<String, String> body, HttpServletRequest request) {
+    return ApiResponse.ok(
+        kitchenService.updateMemberNickname(id, RequestUtil.clientId(request), openid, body.get("nickname")));
+  }
+
+  @PutMapping("/{id}/my-nickname")
+  public ApiResponse updateMyNickname(@PathVariable String id, @RequestBody Map<String, String> body,
+      HttpServletRequest request) {
+    String openid = RequestUtil.clientId(request);
+    return ApiResponse.ok(kitchenService.updateMemberNickname(id, openid, openid, body.get("nickname")));
+  }
+
   @GetMapping("/{id}/my-balance")
   public ApiResponse myBalance(@PathVariable String id, HttpServletRequest request) {
     KitchenMember member = kitchenService.requireMember(id, RequestUtil.clientId(request));

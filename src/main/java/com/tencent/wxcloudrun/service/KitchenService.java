@@ -151,6 +151,31 @@ public class KitchenService {
     return member;
   }
 
+  /**
+   * 更新昵称/厨房备注。本人可改自己的昵称；厨房主可改任意成员显示名。
+   */
+  public KitchenMember updateMemberNickname(String kitchenId, String operatorOpenid, String targetOpenid,
+      String nickname) {
+    requireMember(kitchenId, operatorOpenid);
+    if (nickname == null || nickname.trim().isEmpty()) {
+      throw new BusinessException(400, "请填写昵称");
+    }
+    String name = nickname.trim();
+    if (name.length() > 32) {
+      throw new BusinessException(400, "昵称过长");
+    }
+    if (!operatorOpenid.equals(targetOpenid)) {
+      requireOwner(kitchenId, operatorOpenid);
+    }
+    KitchenMember member = kitchenMemberMapper.findByKitchenAndOpenid(kitchenId, targetOpenid);
+    if (member == null) {
+      throw new BusinessException(404, "成员不存在");
+    }
+    kitchenMemberMapper.updateNickname(kitchenId, targetOpenid, name);
+    member.setNickname(name);
+    return member;
+  }
+
   @Transactional
   public void dissolve(String kitchenId, String openid) {
     requireOwner(kitchenId, openid);

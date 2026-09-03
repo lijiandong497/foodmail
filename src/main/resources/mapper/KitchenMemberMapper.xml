@@ -24,6 +24,11 @@
     WHERE kitchen_id = #{kitchenId} AND openid = #{openid}
   </update>
 
+  <update id="updateNickname">
+    UPDATE kitchen_members SET nickname = #{nickname}
+    WHERE kitchen_id = #{kitchenId} AND openid = #{openid}
+  </update>
+
   <update id="deductBalance">
     UPDATE kitchen_members
     SET balance = balance - #{amount}
