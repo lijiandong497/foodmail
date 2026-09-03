@@ -39,10 +39,6 @@ public class KitchenService {
     this.fileService = fileService;
   }
 
-  public List<Kitchen> listMine(String openid) {
-    return kitchenMapper.findByOpenid(openid);
-  }
-
   public Kitchen getForMember(String kitchenId, String openid) {
     requireMember(kitchenId, openid);
     Kitchen kitchen = kitchenMapper.findById(kitchenId);
@@ -52,7 +48,18 @@ public class KitchenService {
     KitchenMember member = kitchenMemberMapper.findByKitchenAndOpenid(kitchenId, openid);
     kitchen.setRole(member.getRole());
     kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchenId));
+    kitchen.setInviteCode(null);
+    kitchen.setOwnerOpenid(null);
     return kitchen;
+  }
+
+  public List<Kitchen> listMine(String openid) {
+    List<Kitchen> list = kitchenMapper.findByOpenid(openid);
+    for (Kitchen kitchen : list) {
+      kitchen.setInviteCode(null);
+      kitchen.setOwnerOpenid(null);
+    }
+    return list;
   }
 
   @Transactional
@@ -80,11 +87,15 @@ public class KitchenService {
     seedDefaultGroups(kitchen.getId());
     kitchen.setRole("owner");
     kitchen.setMemberCount(1);
+    kitchen.setInviteCode(null);
     return kitchen;
   }
 
   @Transactional
   public Kitchen joinById(String openid, String kitchenId) {
+    if (openid == null || openid.trim().isEmpty() || "anonymous".equals(openid)) {
+      throw new BusinessException(401, "请先登录");
+    }
     if (kitchenId == null || kitchenId.trim().isEmpty()) {
       throw new BusinessException(400, "邀请无效");
     }
@@ -96,6 +107,8 @@ public class KitchenService {
     if (existing != null) {
       kitchen.setRole(existing.getRole());
       kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchen.getId()));
+      kitchen.setInviteCode(null);
+      kitchen.setOwnerOpenid(null);
       return kitchen;
     }
     KitchenMember member = new KitchenMember();
@@ -108,18 +121,21 @@ public class KitchenService {
     kitchenMemberMapper.insert(member);
     kitchen.setRole("member");
     kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchen.getId()));
+    kitchen.setInviteCode(null);
+    kitchen.setOwnerOpenid(null);
     return kitchen;
   }
 
-  /** 分享邀请预览：不要求已是成员 */
-  public Kitchen preview(String kitchenId) {
+  /** 分享邀请预览：仅返回名称，不暴露成员数等详情；非成员不能查看厨房内容 */
+  public java.util.Map<String, Object> preview(String kitchenId) {
     Kitchen kitchen = kitchenMapper.findById(kitchenId);
     if (kitchen == null) {
       throw new BusinessException(404, "厨房不存在或邀请已失效");
     }
-    kitchen.setInviteCode(null);
-    kitchen.setMemberCount(kitchenMemberMapper.countByKitchenId(kitchenId));
-    return kitchen;
+    java.util.Map<String, Object> data = new java.util.HashMap<>();
+    data.put("id", kitchen.getId());
+    data.put("name", kitchen.getName());
+    return data;
   }
 
   public Kitchen rename(String kitchenId, String openid, String name) {
@@ -194,11 +210,22 @@ public class KitchenService {
   }
 
   public KitchenMember requireMember(String kitchenId, String openid) {
-    KitchenMember member = kitchenMemberMapper.findByKitchenAndOpenid(kitchenId, openid);
+    if (kitchenId == null || kitchenId.trim().isEmpty()) {
+      throw new BusinessException(400, "请先选择厨房");
+    }
+    if (openid == null || openid.trim().isEmpty() || "anonymous".equals(openid)) {
+      throw new BusinessException(401, "请先登录");
+    }
+    KitchenMember member = kitchenMemberMapper.findByKitchenAndOpenid(kitchenId.trim(), openid);
     if (member == null) {
-      throw new BusinessException(403, "您不是该厨房成员");
+      throw new BusinessException(403, "您不是该厨房成员，无法访问");
     }
     return member;
+  }
+
+  /** 校验当前用户是否可访问该厨房（必须是厨房主或成员） */
+  public void assertKitchenAccess(String kitchenId, String openid) {
+    requireMember(kitchenId, openid);
   }
 
   public void requireOwner(String kitchenId, String openid) {

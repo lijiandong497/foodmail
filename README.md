@@ -24,18 +24,20 @@
 
 ### 厨房（`/api/kitchens`）
 
-- `GET /api/kitchens/mine` — 我加入的厨房列表
-- `GET /api/kitchens/{id}` — 厨房详情
-- `POST /api/kitchens` — 创建厨房 `{ name }`
+- `GET /api/kitchens/mine` — 仅返回当前用户已加入（厨房主/成员）的厨房
+- `GET /api/kitchens/{id}` — 仅成员可查看
+- `POST /api/kitchens` — 创建厨房 `{ name }`（创建者成为厨房主）
 - `POST /api/kitchens/join` — 通过分享链接加入 `{ kitchenId }`
-- `GET /api/kitchens/{id}/preview` — 邀请预览（无需已是成员）
+- `GET /api/kitchens/{id}/preview` — 邀请预览，仅返回 `{ id, name }`，不含成员详情
 - `POST /api/kitchens/{id}/join` — 路径形式加入
 - `PUT /api/kitchens/{id}` — 修改厨房名称 `{ name }`（厨房主）
 - `DELETE /api/kitchens/{id}` — 注销厨房（厨房主）
 - `POST /api/kitchens/{id}/leave` — 退出厨房（成员）
-- `GET /api/kitchens/{id}/members` — 成员列表
-- `PUT /api/kitchens/{id}/members/{openid}/balance` — 调整成员余额 `{ balance }`（厨房主）
+- `GET /api/kitchens/{id}/members` — 成员列表（仅成员）
+- `PUT /api/kitchens/{id}/members/{openid}/balance` — 调整成员余额（厨房主）
+- `PUT /api/kitchens/{id}/my-nickname` — 设置我的昵称
 - `GET /api/kitchens/{id}/my-balance` — 我的余额
+- 菜单/购物车/订单接口均校验 `kitchen_members` 成员关系，非成员返回 403
 
 创建厨房时自动初始化分组：热菜、凉菜、饮品。
 
