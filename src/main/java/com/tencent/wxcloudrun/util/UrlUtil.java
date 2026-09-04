@@ -5,6 +5,9 @@ import com.tencent.wxcloudrun.model.Moment;
 import com.tencent.wxcloudrun.model.OrderItem;
 
 import javax.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 public final class UrlUtil {
   private UrlUtil() {}
@@ -37,8 +40,25 @@ public final class UrlUtil {
   }
 
   public static void attachImageUrl(HttpServletRequest request, Moment moment) {
-    if (moment != null) {
-      moment.setImageUrl(publicUrl(request, moment.getImage()));
+    if (moment == null) {
+      return;
     }
+    List<String> refs = moment.getImages();
+    if (refs == null || refs.isEmpty()) {
+      String raw = moment.getImage();
+      if (raw == null || raw.isEmpty() || raw.trim().startsWith("[")) {
+        moment.setImageUrl("");
+        moment.setImageUrls(new ArrayList<>());
+        return;
+      }
+      refs = Collections.singletonList(raw);
+      moment.setImages(new ArrayList<>(refs));
+    }
+    List<String> urls = new ArrayList<>();
+    for (String ref : refs) {
+      urls.add(publicUrl(request, ref));
+    }
+    moment.setImageUrls(urls);
+    moment.setImageUrl(urls.isEmpty() ? "" : urls.get(0));
   }
 }

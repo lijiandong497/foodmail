@@ -12,6 +12,7 @@ import org.springframework.web.multipart.MultipartFile;
 import javax.servlet.http.HttpServletRequest;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -50,13 +51,13 @@ public class MomentController {
   public ApiResponse createJson(@RequestBody Map<String, Object> body, HttpServletRequest request) throws Exception {
     String caption = body.get("caption") == null ? "" : String.valueOf(body.get("caption"));
     String nickname = body.get("nickname") == null ? "" : String.valueOf(body.get("nickname"));
-    String image = body.get("image") == null ? "" : String.valueOf(body.get("image"));
-    String imageBase64 = body.get("imageBase64") == null ? "" : String.valueOf(body.get("imageBase64"));
-    String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
+    List<String> images = extractImages(body);
     Moment moment;
-    if (image != null && image.startsWith("cloud://")) {
-      moment = momentService.createFromCloudImage(RequestUtil.clientId(request), nickname, caption, image);
+    if (!images.isEmpty()) {
+      moment = momentService.createFromCloudImages(RequestUtil.clientId(request), nickname, caption, images);
     } else {
+      String imageBase64 = body.get("imageBase64") == null ? "" : String.valueOf(body.get("imageBase64"));
+      String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
       moment = momentService.createFromBase64(RequestUtil.clientId(request), nickname, caption, imageBase64,
           imageExt);
     }
@@ -85,6 +86,29 @@ public class MomentController {
   public ApiResponse delete(@PathVariable String id, HttpServletRequest request) {
     momentService.delete(RequestUtil.clientId(request), id);
     return ApiResponse.ok(true);
+  }
+
+  @SuppressWarnings("unchecked")
+  private List<String> extractImages(Map<String, Object> body) {
+    List<String> images = new ArrayList<>();
+    Object imagesObj = body.get("images");
+    if (imagesObj instanceof List) {
+      for (Object item : (List<Object>) imagesObj) {
+        if (item != null) {
+          String value = String.valueOf(item).trim();
+          if (!value.isEmpty() && !"null".equals(value)) {
+            images.add(value);
+          }
+        }
+      }
+    }
+    if (images.isEmpty()) {
+      String image = body.get("image") == null ? "" : String.valueOf(body.get("image")).trim();
+      if (image.startsWith("cloud://") || image.startsWith("img-")) {
+        images.add(image);
+      }
+    }
+    return images;
   }
 
   private String decodeHeader(String value) {

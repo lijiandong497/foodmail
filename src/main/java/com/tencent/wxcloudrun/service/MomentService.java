@@ -1,5 +1,7 @@
 package com.tencent.wxcloudrun.service;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.tencent.wxcloudrun.config.BusinessException;
 import com.tencent.wxcloudrun.dao.MomentMapper;
 import com.tencent.wxcloudrun.model.Moment;
@@ -8,14 +10,18 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.Collections;
 import java.util.List;
 
 @Service
 public class MomentService {
   private static final int MAX_CAPTION = 500;
+  private static final int MAX_IMAGES = 9;
   private static final int DEFAULT_LIMIT = 50;
   private static final int MAX_LIMIT = 100;
+  private static final ObjectMapper MAPPER = new ObjectMapper();
 
   private final MomentMapper momentMapper;
   private final FileService fileService;
@@ -30,6 +36,7 @@ public class MomentService {
     int off = offset == null ? 0 : Math.max(offset, 0);
     List<Moment> moments = momentMapper.findAll(lim, off);
     for (Moment moment : moments) {
+      hydrateImages(moment);
       moment.setMine(viewerOpenid != null && viewerOpenid.equals(moment.getOpenid()));
     }
     return moments;
@@ -40,14 +47,17 @@ public class MomentService {
     if (image == null || image.isEmpty()) {
       throw new BusinessException(400, "请上传饭菜照片");
     }
-    String imageId = saveImage(image);
-    return insert(openid, nickname, caption, imageId);
+    return insert(openid, nickname, caption, Collections.singletonList(saveImage(image)));
+  }
+
+  public Moment createFromCloudImages(String openid, String nickname, String caption, List<String> cloudImageRefs) {
+    validateCaption(caption);
+    List<String> images = normalizeCloudImages(cloudImageRefs);
+    return insert(openid, nickname, caption, images);
   }
 
   public Moment createFromCloudImage(String openid, String nickname, String caption, String cloudImageRef) {
-    validateCaption(caption);
-    String imageRef = fileService.requireCloudImageRef(cloudImageRef);
-    return insert(openid, nickname, caption, imageRef);
+    return createFromCloudImages(openid, nickname, caption, Collections.singletonList(cloudImageRef));
   }
 
   public Moment createFromBytes(String openid, String nickname, String caption, byte[] imageBytes, String imageExt) {
@@ -56,7 +66,7 @@ public class MomentService {
       throw new BusinessException(400, "请上传饭菜照片");
     }
     String imageId = fileService.save(imageBytes, FileService.contentTypeFromExt(normalizeImageExt(imageExt)));
-    return insert(openid, nickname, caption, imageId);
+    return insert(openid, nickname, caption, Collections.singletonList(imageId));
   }
 
   public Moment createFromBase64(String openid, String nickname, String caption, String imageBase64, String imageExt) {
@@ -71,20 +81,84 @@ public class MomentService {
     if (!openid.equals(moment.getOpenid())) {
       throw new BusinessException(403, "只能删除自己的动态");
     }
+    hydrateImages(moment);
     momentMapper.deleteById(id);
-    fileService.deleteIfExists(moment.getImage());
+    for (String ref : moment.getImages()) {
+      fileService.deleteIfExists(ref);
+    }
   }
 
-  private Moment insert(String openid, String nickname, String caption, String imageId) {
+  public List<String> parseImageRefs(String raw) {
+    if (raw == null || raw.trim().isEmpty()) {
+      return new ArrayList<>();
+    }
+    String value = raw.trim();
+    if (value.startsWith("[")) {
+      try {
+        List<String> list = MAPPER.readValue(value, new TypeReference<List<String>>() {});
+        List<String> result = new ArrayList<>();
+        if (list != null) {
+          for (String item : list) {
+            if (item != null && !item.trim().isEmpty()) {
+              result.add(item.trim());
+            }
+          }
+        }
+        return result;
+      } catch (Exception ignored) {
+        // fall through
+      }
+    }
+    return new ArrayList<>(Collections.singletonList(value));
+  }
+
+  public String serializeImages(List<String> images) {
+    if (images == null || images.isEmpty()) {
+      throw new BusinessException(400, "请上传饭菜照片");
+    }
+    if (images.size() == 1) {
+      return images.get(0);
+    }
+    try {
+      return MAPPER.writeValueAsString(images);
+    } catch (Exception ex) {
+      throw new BusinessException(500, "保存图片失败");
+    }
+  }
+
+  private void hydrateImages(Moment moment) {
+    List<String> images = parseImageRefs(moment.getImage());
+    moment.setImages(images);
+  }
+
+  private List<String> normalizeCloudImages(List<String> cloudImageRefs) {
+    if (cloudImageRefs == null || cloudImageRefs.isEmpty()) {
+      throw new BusinessException(400, "请上传饭菜照片");
+    }
+    if (cloudImageRefs.size() > MAX_IMAGES) {
+      throw new BusinessException(400, "最多上传" + MAX_IMAGES + "张图片");
+    }
+    List<String> images = new ArrayList<>();
+    for (String ref : cloudImageRefs) {
+      images.add(fileService.requireCloudImageRef(ref));
+    }
+    return images;
+  }
+
+  private Moment insert(String openid, String nickname, String caption, List<String> images) {
     if (openid == null || openid.trim().isEmpty() || "anonymous".equals(openid)) {
       throw new BusinessException(401, "请先登录");
+    }
+    if (images == null || images.isEmpty()) {
+      throw new BusinessException(400, "请上传饭菜照片");
     }
     Moment moment = new Moment();
     moment.setId(IdUtil.uid("m"));
     moment.setOpenid(openid.trim());
     moment.setNickname(normalizeNickname(nickname, openid));
     moment.setCaption(caption == null ? "" : caption.trim());
-    moment.setImage(imageId);
+    moment.setImages(images);
+    moment.setImage(serializeImages(images));
     moment.setCreatedAt(System.currentTimeMillis());
     moment.setMine(true);
     momentMapper.insert(moment);
