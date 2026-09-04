@@ -3,9 +3,10 @@
 <mapper namespace="com.tencent.wxcloudrun.dao.CartMapper">
   <select id="findByKitchenAndClient" resultType="map">
     SELECT c.food_id AS foodId, c.quantity,
-           f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
+           f.id, f.kitchen_id AS kitchenId, f.name, f.group_id AS groupId, f.image, f.price,
+           f.description, f.created_at AS createdAt
     FROM cart_items c
-    JOIN foods f ON f.id = c.food_id
+    JOIN foods f ON f.id = c.food_id AND f.kitchen_id = c.kitchen_id
     WHERE c.kitchen_id = #{kitchenId} AND c.client_id = #{clientId}
   </select>
 
@@ -34,6 +35,6 @@
   </delete>
 
   <delete id="deleteByFoodId">
-    DELETE FROM cart_items WHERE food_id = #{foodId}
+    DELETE FROM cart_items WHERE kitchen_id = #{kitchenId} AND food_id = #{foodId}
   </delete>
 </mapper>

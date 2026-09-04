@@ -12,9 +12,11 @@ public interface FoodGroupMapper {
 
   int insert(FoodGroup group);
 
-  int updateName(@Param("id") String id, @Param("name") String name);
+  int updateName(@Param("id") String id, @Param("kitchenId") String kitchenId, @Param("name") String name);
 
   int deleteById(@Param("id") String id);
+
+  int deleteByIdInKitchen(@Param("id") String id, @Param("kitchenId") String kitchenId);
 
   int countByKitchenId(@Param("kitchenId") String kitchenId);
 

@@ -48,7 +48,17 @@ public class FoodService {
       String description, MultipartFile image) throws IOException {
     kitchenService.requireOwner(kitchenId, openid);
     validateFoodInput(kitchenId, name, groupId, price, image, true);
-    Food food = buildFood(name, groupId, price, description, saveImage(image));
+    Food food = buildFood(kitchenId, name, groupId, price, description, saveImage(image));
+    foodMapper.insert(food);
+    return food;
+  }
+
+  public Food createFromCloudImage(String kitchenId, String openid, String name, String groupId, BigDecimal price,
+      String description, String cloudImageRef) {
+    kitchenService.requireOwner(kitchenId, openid);
+    validateFoodInputBytes(kitchenId, name, groupId, price, new byte[0], false);
+    String imageRef = fileService.requireCloudImageRef(cloudImageRef);
+    Food food = buildFood(kitchenId, name, groupId, price, description, imageRef);
     foodMapper.insert(food);
     return food;
   }
@@ -63,7 +73,7 @@ public class FoodService {
       String description, byte[] imageBytes, String imageExt) throws IOException {
     kitchenService.requireOwner(kitchenId, openid);
     validateFoodInputBytes(kitchenId, name, groupId, price, imageBytes, true);
-    Food food = buildFood(name, groupId, price, description, saveImageBytes(imageBytes, imageExt));
+    Food food = buildFood(kitchenId, name, groupId, price, description, saveImageBytes(imageBytes, imageExt));
     foodMapper.insert(food);
     return food;
   }
@@ -75,6 +85,18 @@ public class FoodService {
     applyUpdates(kitchenId, food, name, groupId, price, description);
     if (image != null && !image.isEmpty()) {
       replaceImage(food, saveImage(image));
+    }
+    foodMapper.update(food);
+    return food;
+  }
+
+  public Food updateCloudImage(String kitchenId, String openid, String id, String name, String groupId,
+      BigDecimal price, String description, String cloudImageRef) {
+    kitchenService.requireOwner(kitchenId, openid);
+    Food food = get(kitchenId, openid, id);
+    applyUpdates(kitchenId, food, name, groupId, price, description);
+    if (cloudImageRef != null && !cloudImageRef.trim().isEmpty()) {
+      replaceImage(food, fileService.requireCloudImageRef(cloudImageRef));
     }
     foodMapper.update(food);
     return food;
@@ -101,14 +123,16 @@ public class FoodService {
   public void delete(String kitchenId, String openid, String id) {
     kitchenService.requireOwner(kitchenId, openid);
     Food food = get(kitchenId, openid, id);
-    foodMapper.deleteById(id);
-    cartMapper.deleteByFoodId(id);
+    foodMapper.deleteByIdInKitchen(kitchenId, id);
+    cartMapper.deleteByFoodId(kitchenId, id);
     fileService.deleteIfExists(food.getImage());
   }
 
-  private Food buildFood(String name, String groupId, BigDecimal price, String description, String imageId) {
+  private Food buildFood(String kitchenId, String name, String groupId, BigDecimal price, String description,
+      String imageId) {
     Food food = new Food();
     food.setId(IdUtil.uid("f"));
+    food.setKitchenId(kitchenId);
     food.setName(name.trim());
     food.setGroupId(groupId.trim());
     food.setPrice(price);

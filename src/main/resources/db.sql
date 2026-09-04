@@ -32,13 +32,15 @@ CREATE TABLE IF NOT EXISTS `food_groups` (
 
 CREATE TABLE IF NOT EXISTS `foods` (
   `id` VARCHAR(64) NOT NULL,
+  `kitchen_id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(200) NOT NULL,
   `group_id` VARCHAR(64) NOT NULL,
-  `image` VARCHAR(255) NOT NULL,
+  `image` VARCHAR(512) NOT NULL,
   `price` DECIMAL(10,2) NOT NULL,
   `description` VARCHAR(500) DEFAULT '',
   `created_at` BIGINT NOT NULL,
   PRIMARY KEY (`id`),
+  KEY `idx_foods_kitchen_id` (`kitchen_id`),
   KEY `idx_foods_group_id` (`group_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -68,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `order_items` (
   `order_id` VARCHAR(64) NOT NULL,
   `food_id` VARCHAR(64) NOT NULL,
   `name` VARCHAR(200) NOT NULL,
-  `image` VARCHAR(255) NOT NULL,
+  `image` VARCHAR(512) NOT NULL,
   `price` DECIMAL(10,2) NOT NULL,
   `quantity` INT NOT NULL,
   PRIMARY KEY (`id`),
@@ -88,4 +90,16 @@ CREATE TABLE IF NOT EXISTS `files` (
   `data` MEDIUMBLOB NOT NULL,
   `created_at` BIGINT NOT NULL,
   PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS `moments` (
+  `id` VARCHAR(64) NOT NULL,
+  `openid` VARCHAR(128) NOT NULL,
+  `nickname` VARCHAR(64) NOT NULL DEFAULT '',
+  `caption` VARCHAR(500) DEFAULT '',
+  `image` VARCHAR(512) NOT NULL,
+  `created_at` BIGINT NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_moments_created_at` (`created_at`),
+  KEY `idx_moments_openid` (`openid`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

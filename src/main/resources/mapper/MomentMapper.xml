@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.tencent.wxcloudrun.dao.MomentMapper">
+  <select id="findAll" resultType="com.tencent.wxcloudrun.model.Moment">
+    SELECT id, openid, nickname, caption, image, created_at AS createdAt
+    FROM moments
+    ORDER BY created_at DESC
+    LIMIT #{limit} OFFSET #{offset}
+  </select>
+
+  <select id="findById" resultType="com.tencent.wxcloudrun.model.Moment">
+    SELECT id, openid, nickname, caption, image, created_at AS createdAt
+    FROM moments WHERE id = #{id}
+  </select>
+
+  <insert id="insert">
+    INSERT INTO moments (id, openid, nickname, caption, image, created_at)
+    VALUES (#{id}, #{openid}, #{nickname}, #{caption}, #{image}, #{createdAt})
+  </insert>
+
+  <delete id="deleteById">
+    DELETE FROM moments WHERE id = #{id}
+  </delete>
+</mapper>

@@ -18,7 +18,10 @@ public interface FoodMapper {
 
   int deleteById(@Param("id") String id);
 
-  int updateGroupForFoods(@Param("fromGroupId") String fromGroupId, @Param("toGroupId") String toGroupId);
+  int deleteByIdInKitchen(@Param("kitchenId") String kitchenId, @Param("id") String id);
+
+  int updateGroupForFoods(@Param("kitchenId") String kitchenId, @Param("fromGroupId") String fromGroupId,
+      @Param("toGroupId") String toGroupId);
 
   int deleteByKitchenId(@Param("kitchenId") String kitchenId);
 }

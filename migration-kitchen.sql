@@ -37,3 +37,13 @@ ALTER TABLE `cart_items` ADD UNIQUE KEY `uk_kitchen_client_food` (`kitchen_id`, 
 
 ALTER TABLE `orders` DROP INDEX `idx_orders_client_id`;
 ALTER TABLE `orders` ADD KEY `idx_orders_kitchen_client` (`kitchen_id`, `client_id`);
+
+-- 菜品直接绑定厨房（与分组双重隔离）
+ALTER TABLE `foods` ADD COLUMN `kitchen_id` VARCHAR(64) NOT NULL DEFAULT '' AFTER `id`;
+ALTER TABLE `foods` ADD KEY `idx_foods_kitchen_id` (`kitchen_id`);
+
+-- 用分组的厨房 ID 回填已有菜品
+UPDATE foods f
+JOIN food_groups g ON g.id = f.group_id
+SET f.kitchen_id = g.kitchen_id
+WHERE (f.kitchen_id IS NULL OR f.kitchen_id = '') AND g.kitchen_id IS NOT NULL AND g.kitchen_id != '';

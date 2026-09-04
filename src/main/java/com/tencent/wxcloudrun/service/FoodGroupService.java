@@ -46,7 +46,7 @@ public class FoodGroupService {
       throw new BusinessException(400, "分组名称不能为空");
     }
     FoodGroup group = requireGroupInKitchen(kitchenId, id);
-    foodGroupMapper.updateName(id, name.trim());
+    foodGroupMapper.updateName(id, kitchenId, name.trim());
     group.setName(name.trim());
     return group;
   }
@@ -60,9 +60,9 @@ public class FoodGroupService {
     List<FoodGroup> all = foodGroupMapper.findAllByKitchenId(kitchenId);
     String fallback = all.stream().filter(g -> !g.getId().equals(id)).findFirst().map(FoodGroup::getId).orElse(null);
     if (fallback != null) {
-      foodMapper.updateGroupForFoods(id, fallback);
+      foodMapper.updateGroupForFoods(kitchenId, id, fallback);
     }
-    foodGroupMapper.deleteById(group.getId());
+    foodGroupMapper.deleteByIdInKitchen(group.getId(), kitchenId);
   }
 
   public FoodGroup requireGroupInKitchen(String kitchenId, String groupId) {

@@ -30,3 +30,7 @@ mybatis:
 wx:
   appid: ${WX_APPID:wx8a9c9b2f3d705f62}
   secret: ${WX_APP_SECRET:}
+  env: ${WX_CLOUD_ENV:prod-d1gkiagogd9eb325f}
+  cos:
+    bucket: ${WX_COS_BUCKET:7072-prod-d1gkiagogd9eb325f-1475452936}
+    region: ${WX_COS_REGION:ap-shanghai}

@@ -2,10 +2,10 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.FoodMapper">
   <select id="findAllByKitchenId" resultType="com.tencent.wxcloudrun.model.Food">
-    SELECT f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
+    SELECT f.id, f.kitchen_id AS kitchenId, f.name, f.group_id AS groupId, f.image, f.price,
+           f.description, f.created_at AS createdAt
     FROM foods f
-    JOIN food_groups g ON g.id = f.group_id
-    WHERE g.kitchen_id = #{kitchenId}
+    WHERE f.kitchen_id = #{kitchenId}
     <if test="groupId != null and groupId != ''">
       AND f.group_id = #{groupId}
     </if>
@@ -13,39 +13,41 @@
   </select>
 
   <select id="findById" resultType="com.tencent.wxcloudrun.model.Food">
-    SELECT id, name, group_id AS groupId, image, price, description, created_at AS createdAt
+    SELECT id, kitchen_id AS kitchenId, name, group_id AS groupId, image, price, description, created_at AS createdAt
     FROM foods WHERE id = #{id}
   </select>
 
   <select id="findByIdInKitchen" resultType="com.tencent.wxcloudrun.model.Food">
-    SELECT f.id, f.name, f.group_id AS groupId, f.image, f.price, f.description, f.created_at AS createdAt
-    FROM foods f
-    JOIN food_groups g ON g.id = f.group_id
-    WHERE f.id = #{id} AND g.kitchen_id = #{kitchenId}
+    SELECT id, kitchen_id AS kitchenId, name, group_id AS groupId, image, price, description, created_at AS createdAt
+    FROM foods
+    WHERE id = #{id} AND kitchen_id = #{kitchenId}
   </select>
 
   <insert id="insert">
-    INSERT INTO foods (id, name, group_id, image, price, description, created_at)
-    VALUES (#{id}, #{name}, #{groupId}, #{image}, #{price}, #{description}, #{createdAt})
+    INSERT INTO foods (id, kitchen_id, name, group_id, image, price, description, created_at)
+    VALUES (#{id}, #{kitchenId}, #{name}, #{groupId}, #{image}, #{price}, #{description}, #{createdAt})
   </insert>
 
   <update id="update">
     UPDATE foods
     SET name = #{name}, group_id = #{groupId}, image = #{image}, price = #{price}, description = #{description}
-    WHERE id = #{id}
+    WHERE id = #{id} AND kitchen_id = #{kitchenId}
   </update>
 
   <delete id="deleteById">
     DELETE FROM foods WHERE id = #{id}
   </delete>
 
+  <delete id="deleteByIdInKitchen">
+    DELETE FROM foods WHERE id = #{id} AND kitchen_id = #{kitchenId}
+  </delete>
+
   <update id="updateGroupForFoods">
-    UPDATE foods SET group_id = #{toGroupId} WHERE group_id = #{fromGroupId}
+    UPDATE foods SET group_id = #{toGroupId}
+    WHERE group_id = #{fromGroupId} AND kitchen_id = #{kitchenId}
   </update>
 
   <delete id="deleteByKitchenId">
-    DELETE f FROM foods f
-    JOIN food_groups g ON g.id = f.group_id
-    WHERE g.kitchen_id = #{kitchenId}
+    DELETE FROM foods WHERE kitchen_id = #{kitchenId}
   </delete>
 </mapper>

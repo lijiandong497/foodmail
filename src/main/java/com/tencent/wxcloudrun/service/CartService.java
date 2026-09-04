@@ -79,6 +79,9 @@ public class CartService {
       item.setQuantity(((Number) row.get("quantity")).intValue());
       Food food = new Food();
       food.setId(String.valueOf(row.get("id")));
+      if (row.get("kitchenId") != null) {
+        food.setKitchenId(String.valueOf(row.get("kitchenId")));
+      }
       food.setName(String.valueOf(row.get("name")));
       food.setGroupId(String.valueOf(row.get("groupId")));
       food.setImage(String.valueOf(row.get("image")));

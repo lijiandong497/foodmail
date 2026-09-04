@@ -67,10 +67,16 @@ public class FoodController {
     String groupId = String.valueOf(body.get("groupId"));
     BigDecimal price = new BigDecimal(String.valueOf(body.get("price")));
     String description = body.get("description") == null ? "" : String.valueOf(body.get("description"));
+    String image = body.get("image") == null ? "" : String.valueOf(body.get("image"));
     String imageBase64 = body.get("imageBase64") == null ? "" : String.valueOf(body.get("imageBase64"));
     String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
-    Food food = foodService.createFromBase64(kitchenId, openid, name, groupId, price, description, imageBase64,
-        imageExt);
+    Food food;
+    if (image != null && image.startsWith("cloud://")) {
+      food = foodService.createFromCloudImage(kitchenId, openid, name, groupId, price, description, image);
+    } else {
+      food = foodService.createFromBase64(kitchenId, openid, name, groupId, price, description, imageBase64,
+          imageExt);
+    }
     UrlUtil.attachImageUrl(request, food);
     return ApiResponse.ok(food);
   }
@@ -132,10 +138,13 @@ public class FoodController {
     String groupId = body.get("groupId") == null ? null : String.valueOf(body.get("groupId"));
     BigDecimal price = body.get("price") == null ? null : new BigDecimal(String.valueOf(body.get("price")));
     String description = body.get("description") == null ? null : String.valueOf(body.get("description"));
+    String image = body.get("image") == null ? null : String.valueOf(body.get("image"));
     String imageBase64 = body.get("imageBase64") == null ? null : String.valueOf(body.get("imageBase64"));
     String imageExt = body.get("imageExt") == null ? ".jpg" : String.valueOf(body.get("imageExt"));
     Food food;
-    if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
+    if (image != null && image.startsWith("cloud://")) {
+      food = foodService.updateCloudImage(kitchenId, openid, id, name, groupId, price, description, image);
+    } else if (imageBase64 != null && !imageBase64.trim().isEmpty()) {
       food = foodService.updateFromBase64(kitchenId, openid, id, name, groupId, price, description, imageBase64,
           imageExt);
     } else {

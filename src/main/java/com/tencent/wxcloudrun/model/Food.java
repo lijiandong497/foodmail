@@ -7,6 +7,7 @@ import java.math.BigDecimal;
 @Data
 public class Food {
   private String id;
+  private String kitchenId;
   private String name;
   private String groupId;
   private String image;

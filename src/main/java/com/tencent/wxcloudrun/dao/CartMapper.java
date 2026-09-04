@@ -22,5 +22,5 @@ public interface CartMapper {
 
   int clearByKitchenId(@Param("kitchenId") String kitchenId);
 
-  int deleteByFoodId(@Param("foodId") String foodId);
+  int deleteByFoodId(@Param("kitchenId") String kitchenId, @Param("foodId") String foodId);
 }

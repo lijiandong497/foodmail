@@ -35,8 +35,27 @@ public class FileService {
     return file.getId();
   }
 
+  /** 校验并规范化对象存储 fileID（cloud://...）。 */
+  public String requireCloudImageRef(String imageRef) {
+    if (imageRef == null || imageRef.trim().isEmpty()) {
+      throw new BusinessException(400, "请上传图片");
+    }
+    String ref = imageRef.trim();
+    if (ref.startsWith("cloud://")) {
+      if (ref.length() > 512) {
+        throw new BusinessException(400, "图片引用无效");
+      }
+      return ref;
+    }
+    throw new BusinessException(400, "图片引用无效，请重新上传");
+  }
+
+  public static boolean isDbFile(String imageRef) {
+    return imageRef != null && imageRef.startsWith("img-");
+  }
+
   public void deleteIfExists(String id) {
-    if (id == null || id.isEmpty() || !id.startsWith("img-")) {
+    if (!isDbFile(id)) {
       return;
     }
     fileMapper.deleteById(id);
