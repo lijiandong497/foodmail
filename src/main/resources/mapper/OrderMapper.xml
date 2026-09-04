@@ -2,10 +2,34 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.tencent.wxcloudrun.dao.OrderMapper">
   <select id="findByKitchenAndClient" resultType="com.tencent.wxcloudrun.model.Order">
-    SELECT id, total, created_at AS createdAt, status
-    FROM orders
-    WHERE kitchen_id = #{kitchenId} AND client_id = #{clientId}
-    ORDER BY created_at DESC
+    SELECT o.id, o.kitchen_id AS kitchenId, o.client_id AS clientId, o.total,
+           o.created_at AS createdAt, o.status,
+           COALESCE(m.nickname, '') AS clientNickname
+    FROM orders o
+    LEFT JOIN kitchen_members m ON m.kitchen_id = o.kitchen_id AND m.openid = o.client_id
+    WHERE o.kitchen_id = #{kitchenId} AND o.client_id = #{clientId}
+    ORDER BY o.created_at DESC
+  </select>
+
+  <select id="findByKitchenId" resultType="com.tencent.wxcloudrun.model.Order">
+    SELECT o.id, o.kitchen_id AS kitchenId, o.client_id AS clientId, o.total,
+           o.created_at AS createdAt, o.status,
+           COALESCE(m.nickname, '') AS clientNickname
+    FROM orders o
+    LEFT JOIN kitchen_members m ON m.kitchen_id = o.kitchen_id AND m.openid = o.client_id
+    WHERE o.kitchen_id = #{kitchenId}
+    ORDER BY
+      CASE WHEN o.status = 'completed' THEN 1 ELSE 0 END ASC,
+      o.created_at DESC
+  </select>
+
+  <select id="findById" resultType="com.tencent.wxcloudrun.model.Order">
+    SELECT o.id, o.kitchen_id AS kitchenId, o.client_id AS clientId, o.total,
+           o.created_at AS createdAt, o.status,
+           COALESCE(m.nickname, '') AS clientNickname
+    FROM orders o
+    LEFT JOIN kitchen_members m ON m.kitchen_id = o.kitchen_id AND m.openid = o.client_id
+    WHERE o.id = #{id}
   </select>
 
   <select id="findItemsByOrderId" resultType="com.tencent.wxcloudrun.model.OrderItem">
@@ -22,6 +46,11 @@
     INSERT INTO order_items (order_id, food_id, name, image, price, quantity)
     VALUES (#{orderId}, #{foodId}, #{name}, #{image}, #{price}, #{quantity})
   </insert>
+
+  <update id="updateStatus">
+    UPDATE orders SET status = #{status}
+    WHERE id = #{id} AND kitchen_id = #{kitchenId}
+  </update>
 
   <delete id="deleteByKitchenId">
     DELETE FROM orders WHERE kitchen_id = #{kitchenId}

@@ -10,6 +10,7 @@ public class Order {
   private String id;
   private String kitchenId;
   private String clientId;
+  private String clientNickname;
   private List<OrderItem> items;
   private BigDecimal total;
   private Long createdAt;
